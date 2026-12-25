@@ -78,6 +78,10 @@ _Avoid_: service, store, controller
 The single owner of all state of one window. Upstream's services are its fields and methods.
 _Avoid_: app state, window controller, root component
 
+**Agent hub**:
+This fork's window that organizes projects in folders and runs agents in them. Its home **Workbench** owns the terminals, and each project has a **Workbench** of its own in the same window.
+_Avoid_: dashboard, launcher, orchestrator (that is the crate without the window)
+
 **Part view**:
 The cached drawing of one workbench part, drawn again only when that part is notified.
 _Avoid_: component, widget, panel

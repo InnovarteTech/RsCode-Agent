@@ -1812,3 +1812,13 @@ Decision (Artur, 2026-12-24): RSCode has the command of the extension codezombie
 - A `.gitignore` that is a symbolic link gets an error, where the extension writes through it: Git does not read such a file, and a link in a cloned repository can lead out of the workspace folder.
 - Trap: some templates are symbolic links in the archive (Clojure, Fortran and Octave). `exthost/src/targz.rs::Package::files` gives them the contents of their target.
 - Check: `port/tools/checks/cargo-test -p app add_gitignore`.
+
+## The agent hub
+
+Decision (the fork's owner, 2026-12): the fork opens on a window upstream does not have, which organizes projects in nested folders and runs Claude Code, Codex and terminals in them. [docs/agent-hub.md](../docs/agent-hub.md) says how it works. The editor of a project stays the port, unchanged.
+
+- Read before building it: Orca (github.com/stablyai/orca), for its look, its board and how it follows Claude Code through hooks; Maestri, a closed source app, for folders that are the user's own and an MCP the agent arranges them with; Zed (github.com/zed-industries/zed), for terminals as views of GPUI.
+- An agent runs in a real terminal and not behind a chat of the hub: its own interface, keys and updates keep working. The chat view of a Claude Code reads its transcript and types into the same terminal.
+- One window with several workbenches, not one window per project: the terminals live in the home workbench, so opening or closing a project's code never stops an agent.
+- The fork keeps its data in `~/.bancada` and its product file names no update feed: RSCode's releases would replace the fork.
+- Trap: `cx.windows()` does not reach a workbench out of sight. Losing unsaved files on close and on removing a project were the two places where it mattered most.

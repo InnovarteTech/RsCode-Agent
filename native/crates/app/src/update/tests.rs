@@ -325,8 +325,8 @@ fn an_update_found_on_linux_waits_and_download_opens_the_download_page(cx: &mut 
     cx.run_until_parked();
     assert_eq!(service.read_with(cx, |service, _| service.state().type_name()), "available for download");
     service.update(cx, |service, cx| service.download_update(true, cx));
-    // port/product.json `downloadUrl`: the feed's archive would not upgrade a .deb, .rpm or AppImage install.
-    assert_eq!(cx.opened_url().as_deref(), Some("https://github.com/rokartur/rscode/releases/latest"));
+    // port/product.json has no `downloadUrl` yet: the page falls back to the feed's archive.
+    assert!(cx.opened_url().is_some_and(|url| url.ends_with("RSCode-darwin-arm64.zip")));
     assert_eq!(service.read_with(cx, |service, _| service.state().type_name()), "idle");
 }
 

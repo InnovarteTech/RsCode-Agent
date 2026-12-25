@@ -12,6 +12,7 @@ Find the row of the code you are about to change and read its file before the fi
 |---|---|
 | A step that is the same in every area: start a task, close a gap, add a command, answer a host call, ship | [recipes.md](recipes.md) |
 | Team roles, delegation, independent checks or handoffs | [Agent orchestration](../.agents/README.md) |
+| `orchestrator`, `app/src/workbench/hub.rs`, `app/src/workbench/hub`, `extensions/builtin/agent-hub`: folders, projects, agents, the MCP server | [agent-hub.md](agent-hub.md) |
 | `app/src/workbench.rs`, `app/src/workbench`: layout, parts, views, editor groups, keys, commands, context keys, menus, lists | [workbench.md](workbench.md) |
 | `app/src/editor.rs`, `app/src/editor`, `app/src/syntax.rs`, `textmate`, `diff`: the model, cursors, edits, tokens, the editor view | [editor.md](editor.md) |
 | `treesitter`, `app/src/syntax/tree_sitter.rs`, `app/src/languages/grammars.rs`: tree-sitter grammars, parse trees, tree-sitter tokens, the backend in the app, the grammar choice | [tree-sitter.md](tree-sitter.md) |
@@ -83,6 +84,7 @@ Before you write a helper, look for its home here. Each row is the one place the
 | URI | `config/src/uri.rs::Uri` |
 | Path label relative to the workspace | `app/src/quick_input.rs::path_label` |
 | Fuzzy match with highlight ranges | `app/src/filters.rs::matches_fuzzy`, `app/src/filters.rs::fuzzy_score` |
+| Change the agent hub, or reach its workbenches out of sight | `app/src/workbench/hub.rs::edit`, `app/src/workbench/hub.rs::update_parked` |
 | Diff of two texts | `diff/src/lib.rs::compute_diff` |
 
 No shared home yet: a generic button, a select box, a count badge, text measurement (`text_width`), the font constants, the UTF-16 helpers and `basename` each have a copy per feature. Use the copy nearest to your code and do not add one more. Joining the copies is a change of its own, not a side effect of a feature.

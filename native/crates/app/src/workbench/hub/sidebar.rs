@@ -227,8 +227,7 @@ pub fn sidebar(window: &mut Window, cx: &mut Context<Region>) -> AnyElement {
         .child(ui::glyph("layout", 16., rgb(ui::TEXT), cx))
         .child(div().flex_1().min_w_0().truncate().child("Todos os agentes"))
         .when(waiting > 0, |row| {
-            let text = if waiting == 1 { "1 espera você".to_owned() } else { format!("{waiting} esperam você") };
-            row.child(div().flex_none().px(px(7.)).h(px(20.)).flex().items_center().rounded(px(6.)).bg(gpui::rgba(0xfb923c2e)).text_color(rgb(ui::ORANGE)).text_size(px(11.)).font_weight(FontWeight::SEMIBOLD).child(text))
+            row.child(div().flex_none().px(px(7.)).h(px(20.)).flex().items_center().rounded(px(6.)).bg(gpui::rgba(0xfb923c2e)).text_color(rgb(ui::ORANGE)).text_size(px(11.)).font_weight(FontWeight::SEMIBOLD).child(waiting.to_string()))
         })
         .on_click(|_, window, cx| super::show_board(window, cx));
     let loose = div()

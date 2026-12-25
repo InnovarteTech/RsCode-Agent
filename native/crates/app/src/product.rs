@@ -127,7 +127,7 @@ mod tests {
         assert_eq!(super::name_long(), "Bancada");
         assert_eq!(super::name_short(), "Bancada");
         assert_eq!(super::get("urlProtocol"), "bancada");
-        assert_eq!(super::get("darwinBundleIdentifier"), "com.rokartur.rscode");
+        assert_eq!(super::get("darwinBundleIdentifier"), "app.bancada.editor");
         assert!(super::get("version").as_str().is_some_and(|version| version.starts_with("1.151")));
     }
 

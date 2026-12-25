@@ -3,7 +3,7 @@
 
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Seek, SeekFrom};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
@@ -15,6 +15,21 @@ pub enum Message {
     /// Markdown.
     Assistant(String),
     Tool { name: String, detail: String },
+}
+
+/// Where Claude Code keeps the conversation `session`, before a hook says it: `projects/<directory>/<session>.jsonl` in
+/// its `home`.
+pub fn transcript(home: &Path, session: &str) -> Option<PathBuf> {
+    let name = format!("{session}.jsonl");
+    std::fs::read_dir(home.join("projects")).ok()?.flatten().map(|folder| folder.path().join(&name)).find(|path| path.is_file())
+}
+
+/// `mcp__editor__open_file` as `editor: open_file`; a tool of the CLI itself keeps its name.
+fn tool_name(name: &str) -> String {
+    match name.strip_prefix("mcp__").and_then(|name| name.split_once("__")) {
+        Some((server, tool)) => format!("{server}: {tool}"),
+        None => name.to_owned(),
+    }
 }
 
 #[derive(Default)]
@@ -72,8 +87,8 @@ impl Chat {
                         Some("text") => self.messages.extend(part["text"].as_str().filter(|text| !text.trim().is_empty()).map(|text| Message::Assistant(text.to_owned()))),
                         Some("tool_use") => {
                             let input = &part["input"];
-                            let detail = ["command", "file_path", "pattern", "description", "query", "url"].iter().find_map(|key| input[key].as_str()).unwrap_or_default();
-                            self.messages.push(Message::Tool { name: part["name"].as_str().unwrap_or_default().to_owned(), detail: one_line(detail) });
+                            let detail = ["command", "file_path", "pattern", "description", "query", "url", "path", "project", "name"].iter().find_map(|key| input[key].as_str()).unwrap_or_default();
+                            self.messages.push(Message::Tool { name: tool_name(part["name"].as_str().unwrap_or_default()), detail: one_line(detail) });
                         }
                         _ => {}
                     }
@@ -91,6 +106,23 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn a_conversation_is_found_by_its_session() {
+        let home = tempfile::tempdir().unwrap();
+        assert_eq!(transcript(home.path(), "a"), None);
+        std::fs::create_dir_all(home.path().join("projects/-web")).unwrap();
+        let file = home.path().join("projects/-web/a.jsonl");
+        std::fs::write(&file, "").unwrap();
+        assert_eq!(transcript(home.path(), "a"), Some(file));
+        assert_eq!(transcript(home.path(), "b"), None);
+    }
+
+    #[test]
+    fn an_mcp_tool_reads_as_its_server_and_its_name() {
+        assert_eq!(tool_name("mcp__editor__open_file"), "editor: open_file");
+        assert_eq!(tool_name("Bash"), "Bash");
+    }
 
     #[test]
     fn a_conversation_is_read_as_it_grows() {

@@ -787,6 +787,9 @@ pub(super) fn terminal_ended(terminal: u32, cx: &mut App) {
         hub.terminals.remove(&agent);
         hub.live.entry(agent).or_default().stopped(now());
         hub.approvals.retain(|approval| approval.agent != agent);
+        if let Some(server) = &hub.server {
+            server.forget(agent);
+        }
     });
     let shell = hub.read(cx).model.agent(agent).is_some_and(|(_, agent)| agent.kind == AgentKind::Terminal);
     if shell {
@@ -957,8 +960,23 @@ pub(super) fn close_code(id: ProjectId, window: &mut Window, cx: &mut App) {
     });
 }
 
-/// Takes a project out of the sidebar with its agents; its files stay.
+/// Takes a project out of the sidebar with its agents; its files stay. Its editor, when it is open, asks about unsaved
+/// files first, and Cancel there keeps the project.
 pub(super) fn remove_project(id: ProjectId, window: &mut Window, cx: &mut App) {
+    match hub(cx).and_then(|hub| hub.read(cx).mounted.get(&id).cloned()) {
+        Some(workbench) => workbench.update(cx, |workbench, cx| {
+            workbench.shutdown(ShutdownReason::Load, window, cx, move |workbench, window, cx| {
+                workbench.lifecycle.window_closed = true;
+                workbench.delete_wait_markers();
+                workbench.remove_auxiliary_windows(cx);
+                run_later(window, cx, move |window, cx| forget_project(id, window, cx));
+            });
+        }),
+        None => forget_project(id, window, cx),
+    }
+}
+
+fn forget_project(id: ProjectId, window: &mut Window, cx: &mut App) {
     let Some(hub) = hub(cx) else { return };
     let agents: Vec<AgentId> = hub.read(cx).model.project(id).map(|project| project.agents.iter().map(|agent| agent.id).collect()).unwrap_or_default();
     if hub.read(cx).project_in_front() == Some(id) {

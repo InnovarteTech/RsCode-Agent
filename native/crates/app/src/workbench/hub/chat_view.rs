@@ -44,9 +44,17 @@ pub fn toggle(agent: AgentId, chat: bool, window: &mut Window, cx: &mut App) {
     cx.spawn(async move |cx| {
         let mut chat = Chat::default();
         let mut path: Option<PathBuf> = None;
+        // A resumed conversation shows at once: no hook tells its file before the next message.
+        let session = cx.update(|cx| hub(cx).and_then(|hub| hub.read(cx).model.agent(agent).and_then(|(_, agent)| agent.session.clone())));
+        let home = std::env::var_os("CLAUDE_CONFIG_DIR").map(PathBuf::from).or_else(|| crate::home_dir().map(|home| home.join(".claude")));
+        let mut found = match session.zip(home) {
+            Some((session, home)) => cx.background_executor().spawn(async move { orchestrator::chat::transcript(&home, &session) }).await,
+            None => None,
+        };
         loop {
             let now = cx.update(|cx| hub(cx).filter(|hub| hub.read(cx).chats.contains_key(&agent)).map(|hub| hub.read(cx).live.get(&agent).and_then(|live| live.transcript.clone())));
             let Some(now) = now else { return };
+            let now = now.or(found.take());
             // `/clear` starts another conversation in another file.
             let restarted = now.is_some() && now != path;
             if restarted {
