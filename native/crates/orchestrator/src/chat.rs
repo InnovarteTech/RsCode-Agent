@@ -65,7 +65,7 @@ impl Chat {
 
     fn push(&mut self, entry: &Value) {
         // A subagent's side conversation and what the CLI tells itself are not the chat.
-        if entry["isSidechain"] == true || entry["isMeta"] == true {
+        if entry["isSidechain"] == true || entry["isMeta"] == true || entry["message"]["model"] == "<synthetic>" {
             return;
         }
         let content = &entry["message"]["content"];
@@ -76,8 +76,8 @@ impl Chat {
                     Value::Array(parts) => parts.iter().filter(|part| part["type"] == "text").filter_map(|part| part["text"].as_str()).collect::<Vec<_>>().join("\n"),
                     _ => String::new(),
                 };
-                // Slash commands and system notes are recorded in tags.
-                if !text.trim().is_empty() && !text.trim_start().starts_with('<') {
+                // Slash commands and system notes are recorded in tags, an interruption in brackets.
+                if !text.trim().is_empty() && !text.trim_start().starts_with('<') && !text.starts_with("[Request interrupted") {
                     self.messages.push(Message::User(text));
                 }
             }
@@ -131,6 +131,8 @@ mod tests {
         let write = |text: &str| file.as_file().write_all(text.as_bytes()).unwrap();
         write(&format!("{}\n", json!({ "type": "user", "message": { "content": "oi" } })));
         write(&format!("{}\n", json!({ "type": "user", "message": { "content": "<command-name>/x</command-name>" } })));
+        write(&format!("{}\n", json!({ "type": "user", "message": { "content": "[Request interrupted by user]" } })));
+        write(&format!("{}\n", json!({ "type": "assistant", "message": { "model": "<synthetic>", "content": [{ "type": "text", "text": "No response requested." }] } })));
         write(&format!("{}\n", json!({ "type": "user", "message": { "content": [{ "type": "tool_result", "content": "x" }] } })));
         let reply = json!({ "type": "assistant", "message": { "content": [{ "type": "text", "text": "**Oi**" }, { "type": "tool_use", "name": "Bash", "input": { "command": "ls" } }] } }).to_string();
         write(&reply[..20]);

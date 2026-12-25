@@ -59,6 +59,11 @@ pub fn receive(message: Inbound, window: &mut Window, cx: &mut App) {
         }
         Inbound::Tool { agent, request, call, reply } => match call.needs_approval() {
             true => {
+                // The user is not asked about what cannot be done.
+                if let Some(refusal) = hub(cx).and_then(|hub| impossible(hub.read(cx), &call)) {
+                    let _ = reply.send(Err(refusal));
+                    return;
+                }
                 edit(cx, |hub| {
                     let (text, detail) = call.question(&hub.model);
                     hub.approvals.push(Approval { agent, request, call, reply, text, detail });
@@ -68,6 +73,18 @@ pub fn receive(message: Inbound, window: &mut Window, cx: &mut App) {
                 let _ = reply.send(carry_out(agent, call, window, cx));
             }
         },
+    }
+}
+
+fn not_running(agent: AgentId) -> String {
+    format!("O agente {agent} não está rodando.")
+}
+
+fn impossible(hub: &Hub, call: &ToolCall) -> Option<String> {
+    match call {
+        ToolCall::StopAgent { agent } | ToolCall::ReadAgent { agent } | ToolCall::SendToAgent { agent, .. } => (!hub.terminals.contains_key(agent)).then(|| not_running(*agent)),
+        ToolCall::StartAgent { project, .. } | ToolCall::RemoveProject { project } | ToolCall::OpenTerminal { project: Some(project), .. } => hub.model.find_project(project).err().map(|error| error.to_string()),
+        _ => None,
     }
 }
 
@@ -89,7 +106,11 @@ fn carry_out(caller: AgentId, call: ToolCall, window: &mut Window, cx: &mut App)
     let entity = hub(cx).ok_or("O editor está fechando.")?;
     if let ToolCall::RemoveProject { project } = &call {
         let (id, name) = entity.read(cx).model.find_project(project).map(|project| (project.id, project.name.clone())).map_err(|error| error.to_string())?;
+        let open = entity.read(cx).mounted.contains_key(&id);
         super::remove_project(id, window, cx);
+        if open {
+            return Ok(format!("{name} sai da barra lateral. Se houver arquivos não salvos nele, o editor pergunta ao usuário antes."));
+        }
         return Ok(format!("{name} saiu da barra lateral. Nada foi apagado do disco."));
     }
     let arranged = edit(cx, |hub| mcp::apply(&mut hub.model, &hub.live, caller, &call)).flatten();
@@ -97,7 +118,7 @@ fn carry_out(caller: AgentId, call: ToolCall, window: &mut Window, cx: &mut App)
         return result;
     }
     let project = |reference: &str, cx: &App| entity.read(cx).model.find_project(reference).map(|project| project.id).map_err(|error| error.to_string());
-    let terminal = |agent: AgentId, cx: &App| entity.read(cx).terminals.get(&agent).copied().ok_or_else(|| format!("O agente {agent} não está rodando."));
+    let terminal = |agent: AgentId, cx: &App| entity.read(cx).terminals.get(&agent).copied().ok_or_else(|| not_running(agent));
     match call {
         ToolCall::OpenFile { path, line } => {
             let (id, front) = entity.read_with(cx, |hub, _| (hub.model.project_containing(&path).map(|project| project.id), hub.project_in_front()));

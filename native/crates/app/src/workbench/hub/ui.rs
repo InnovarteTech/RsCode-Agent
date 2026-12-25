@@ -1,7 +1,7 @@
 //! The hub's colors and the small pieces its regions share.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Div, FontWeight, Rgba, SharedString, Stateful, Svg, Transformation, Window, div, percentage, px, rgb, rgba, svg};
+use gpui::{AnyElement, AnyView, App, Context, Div, FontWeight, Rgba, SharedString, Stateful, Svg, Transformation, Window, div, percentage, px, rgb, rgba, svg};
 use orchestrator::{AgentKind, Project, Status};
 
 use crate::AppState;
@@ -102,6 +102,20 @@ pub fn editor_keys(key: &str) -> String {
 
 pub fn chip(text: impl Into<SharedString>) -> Div {
     div().flex_none().px(px(6.)).h(px(18.)).flex().items_center().rounded(px(5.)).bg(veil(0x12)).text_size(px(11.)).text_color(rgb(MUTED)).child(text.into())
+}
+
+struct Tip(SharedString);
+
+impl Render for Tip {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().px(px(8.)).py(px(4.)).rounded(px(6.)).bg(rgb(0x2a2a2a)).border_1().border_color(line()).text_size(px(12.)).text_color(rgb(TEXT)).child(self.0.clone())
+    }
+}
+
+/// What a control without a label is, for `tooltip`: its name, and its shortcut when it has one.
+pub fn tip(text: impl Into<SharedString>) -> impl Fn(&mut Window, &mut App) -> AnyView {
+    let text = text.into();
+    move |_, cx| cx.new(|_| Tip(text.clone())).into()
 }
 
 /// A button of one icon.

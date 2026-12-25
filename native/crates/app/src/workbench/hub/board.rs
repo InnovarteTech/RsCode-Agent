@@ -140,7 +140,7 @@ pub fn approvals(cx: &mut Context<Region>) -> AnyElement {
                 .border_color(gpui::rgba(0xfb923c90))
                 .shadow_lg()
                 .children(who.map(|who| div().text_size(px(12.)).text_color(rgb(ui::DIM)).truncate().child(who)))
-                .child(div().flex().gap(px(8.)).child(ui::state_mark(Status::NeedsYou, 0, cx)).child(div().flex_1().font_weight(FontWeight::SEMIBOLD).child(approval.text.clone())))
+                .child(div().flex().gap(px(8.)).child(ui::state_mark(Status::NeedsYou, 0, cx)).child(div().flex_1().min_w_0().font_weight(FontWeight::SEMIBOLD).child(approval.text.clone())))
                 // The whole text: what is allowed is what was read.
                 .children(approval.detail.clone().map(|detail| div().id(("hub-approval-text", request as usize)).max_h(px(160.)).overflow_y_scroll().p(px(9.)).rounded(px(7.)).bg(rgb(0x0a0a0a)).text_size(px(12.)).child(detail)))
                 .child(

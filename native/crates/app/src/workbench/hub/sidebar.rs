@@ -44,6 +44,7 @@ fn row(id: impl Into<gpui::ElementId>, depth: usize, selected: bool) -> Stateful
     div()
         .id(id)
         .relative()
+        .flex_none()
         .w_full()
         .pl(px(10. + INDENT * depth as f32))
         .pr(px(8.))
@@ -231,6 +232,7 @@ pub fn sidebar(window: &mut Window, cx: &mut Context<Region>) -> AnyElement {
         })
         .on_click(|_, window, cx| super::show_board(window, cx));
     let loose = div()
+        .flex_none()
         .flex()
         .flex_col()
         .child(
@@ -306,7 +308,7 @@ pub fn sidebar(window: &mut Window, cx: &mut Context<Region>) -> AnyElement {
                 .child("Abrir pasta…")
                 .on_click(|_, window, cx| dialogs::add_project(None, window, cx)),
         )
-        .child(ui::icon_button("hub-new-folder", "new-folder", |window, cx| dialogs::new_folder(None, window, cx), cx));
+        .child(ui::icon_button("hub-new-folder", "new-folder", |window, cx| dialogs::new_folder(None, window, cx), cx).tooltip(ui::tip("Nova pasta")));
     let _ = window;
     div().size_full().flex().flex_col().text_size(px(13.)).child(search).child(div().px(px(10.)).pt(px(8.)).flex_none().child(all)).child(tree).child(foot).into_any_element()
 }
@@ -319,15 +321,20 @@ pub fn strip(_: &mut Window, cx: &mut Context<Region>) -> AnyElement {
     let tile = |project: &Project| {
         let id = project.id;
         let agents = || project.agents.iter().map(|agent| hub.status(agent.id));
+        // The path of folders tells two projects of one name, or of the same initials, apart.
+        let folders = hub.model.folders_around(ItemId::Project(id));
+        let tip = folders.iter().map(|folder| folder.name.as_str()).chain([project.name.as_str()]).collect::<Vec<_>>().join(" › ");
         let badge = [Status::NeedsYou, Status::Working, Status::Done].into_iter().find(|status| agents().any(|other| other == *status));
         div()
             .id(("hub-tile", id.0 as usize))
+            .flex_none()
             .relative()
             .p(px(3.))
             .rounded(px(11.))
             .border_2()
             .border_color(if front == Some(id) { rgb(0xffffff) } else { gpui::rgba(0) })
             .child(ui::tile(project, 32.))
+            .tooltip(ui::tip(tip))
             .children(badge.map(|status| div().absolute().top(px(-5.)).right(px(-5.)).rounded_full().bg(rgb(ui::FRAME)).child(ui::state_mark(status, hub.spin, cx))))
             .on_click(move |_, window, cx| match super::hub(cx).is_some_and(|hub| hub.read(cx).in_code()) {
                 // Beside the editor a tile goes to that project's editor.
@@ -364,9 +371,9 @@ pub fn strip(_: &mut Window, cx: &mut Context<Region>) -> AnyElement {
         .pt(px(6.))
         .pb(px(6.))
         .gap(px(6.))
-        .child(ui::icon_button("hub-strip-board", "layout", super::show_board, cx).size(px(34.)))
+        .child(ui::icon_button("hub-strip-board", "layout", super::show_board, cx).size(px(34.)).tooltip(ui::tip(format!("Todos os agentes  {}", ui::keys("B")))))
         .child(div().id("hub-strip").flex_1().min_h_0().w_full().overflow_y_scroll().flex().flex_col().items_center().gap(px(6.)).pt(px(5.)).children(tiles))
-        .child(ui::icon_button("hub-strip-add", "add", |window, cx| dialogs::add_project(None, window, cx), cx).size(px(34.)))
+        .child(ui::icon_button("hub-strip-add", "add", |window, cx| dialogs::add_project(None, window, cx), cx).size(px(34.)).tooltip(ui::tip(format!("Abrir pasta  {}", ui::keys("O")))))
         .into_any_element()
 }
 

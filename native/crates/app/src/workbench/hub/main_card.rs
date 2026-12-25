@@ -77,7 +77,7 @@ pub fn title_bar(window: &mut Window, cx: &mut Context<Region>) -> AnyElement {
                 }
             },
             cx,
-        ));
+        ).tooltip(ui::tip("Barra lateral")));
     let project = hub.project_in_front().and_then(|project| hub.model.project(project)).map(|project| project.name.clone());
     let shown = hub.shown();
     let (find, panel) = (shown.clone(), shown);
@@ -113,7 +113,7 @@ pub fn title_bar(window: &mut Window, cx: &mut Context<Region>) -> AnyElement {
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                         .on_click(move |_, window, cx| run(&find, "workbench.action.quickOpen", window, cx))
                 }))
-                .child(ui::icon_button("hub-panel", "layout-panel", move |window, cx| run(&panel, "workbench.action.togglePanel", window, cx), cx))
+                .child(ui::icon_button("hub-panel", "layout-panel", move |window, cx| run(&panel, "workbench.action.togglePanel", window, cx), cx).tooltip(ui::tip(format!("Painel  {}", ui::editor_keys("J")))))
                 .child(ui::icon_button(
                     "hub-dock",
                     if dock_hidden { "layout-sidebar-right-off" } else { "layout-sidebar-right" },
@@ -122,7 +122,7 @@ pub fn title_bar(window: &mut Window, cx: &mut Context<Region>) -> AnyElement {
                         window.refresh();
                     },
                     cx,
-                ))
+                ).tooltip(ui::tip("Agente ao lado do código")))
         });
     let press = hub.press.clone();
     let controls = (cfg!(windows) || title_bar_style::draws_window_frame(window)) && !full_screen;
@@ -234,7 +234,7 @@ pub fn tabs(cx: &mut Context<Region>) -> AnyElement {
         )
         .child(div().flex_1())
         .children(chat.map(|agent| div().flex_none().p(px(2.)).flex().rounded(px(8.)).bg(ui::veil(0x0c)).child(view("hub-chat", "Chat", chat_open, agent)).child(view("hub-terminal", "Terminal", !chat_open, agent))))
-        .when(target.is_some(), |bar| bar.child(ui::icon_button("hub-split", if split { "screen-normal" } else { "split-horizontal" }, super::split, cx)))
+        .when(target.is_some(), |bar| bar.child(ui::icon_button("hub-split", if split { "screen-normal" } else { "split-horizontal" }, super::split, cx).tooltip(ui::tip(format!("{}  {}", if split { "Juntar" } else { "Dividir" }, ui::keys("S"))))))
         .into_any_element()
 }
 
@@ -313,9 +313,9 @@ pub fn floating(window: &mut Window, cx: &mut Context<Region>) -> AnyElement {
         .child(ui::glyph("terminal", 14., rgb(ui::MUTED), cx))
         .child(div().flex_1().min_w_0().truncate().child(title))
         .child(ui::chip(ui::keys("T")))
-        .child(ui::icon_button("hub-float-open", "screen-full", move |window, cx| super::show_agent(id, window, cx), cx))
-        .child(ui::icon_button("hub-float-hide", "chrome-minimize", super::toggle_floating, cx))
-        .child(ui::icon_button("hub-float-close", "close", move |window, cx| super::dialogs::confirm_close(id, window, cx), cx));
+        .child(ui::icon_button("hub-float-open", "screen-full", move |window, cx| super::show_agent(id, window, cx), cx).tooltip(ui::tip("Abrir na janela")))
+        .child(ui::icon_button("hub-float-hide", "chrome-minimize", super::toggle_floating, cx).tooltip(ui::tip(format!("Esconder  {}", ui::keys("T")))))
+        .child(ui::icon_button("hub-float-close", "close", move |window, cx| super::dialogs::confirm_close(id, window, cx), cx).tooltip(ui::tip("Encerrar")));
     let content = agent(&entity, id, window, cx);
     div()
         .size_full()
