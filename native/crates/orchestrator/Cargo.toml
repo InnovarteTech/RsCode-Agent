@@ -1,0 +1,17 @@
+[package]
+name = "orchestrator"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+# Everything the agent hub knows that needs no window: the folders and their agents, what each agent is doing, the
+# loopback server Claude Code and Codex talk to, and the command line that starts them.
+[dependencies]
+getrandom = "0.4"
+httparse = "1"
+serde.workspace = true
+serde_json.workspace = true
+tempfile = "3"
