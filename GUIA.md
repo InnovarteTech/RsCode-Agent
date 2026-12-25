@@ -1,0 +1,39 @@
+# Guia rápido da Bancada
+
+A Bancada é um fork do [RSCode](https://github.com/rokartur/rscode) (o VS Code 1.151.0 refeito em Rust) que abre numa central de agentes: seus projetos em pastas e subpastas, com Claude Code, Codex e terminais dentro de cada um, e o editor completo a um atalho de distância. O nome é provisório.
+
+## Usar
+
+- **Abrir pasta…** (embaixo, à esquerda) põe um projeto na barra. O ícone ao lado cria uma pasta. Arraste projetos e pastas para dentro de outras, em quantos níveis quiser: isso só organiza a barra, nada muda no disco.
+- Clicar num projeto abre o agente dele. O botão direito tem **Ao Clicar, Abrir** (Claude Code, Codex, Terminal ou Onde parei), renomear, mover e trocar a cor.
+- Claude Code e Codex precisam estar instalados e com login feito no seu computador. A Bancada roda os programas de verdade, no terminal, com a sua conta.
+- Você também pode pedir ao Claude: "crie a pasta Clientes/Loja e ponha nela a API e o Front". Ele já vem ligado ao editor. Organizar é direto. Iniciar, ler, escrever ou parar outro agente, abrir terminal e tirar projeto pedem a sua confirmação.
+
+## Atalhos
+
+| Ação | Mac | Linux e Windows |
+|---|---|---|
+| Alternar entre agente e código | ⌃⌘E | Ctrl+Alt+E |
+| Ir para um projeto | ⌃⌘P | Ctrl+Alt+P |
+| Próximo agente que espera você | ⌃⌘A | Ctrl+Alt+A |
+| Todos os agentes | ⌃⌘B | Ctrl+Alt+B |
+| Terminal avulso | ⌃⌘T | Ctrl+Alt+T |
+| Novo Claude Code, novo Codex | ⌃⌘N, ⌃⌘X | Ctrl+Alt+N, Ctrl+Alt+X |
+| Novo terminal do projeto | ⌘T | Ctrl+Shift+T |
+| Chat ou terminal | ⌃⌘J | Ctrl+Alt+J |
+| Dividir | ⌃⌘S | Ctrl+Alt+S |
+| Trocar de aba, encerrar a aba | ⌃Tab, ⌘W | Ctrl+Tab, Ctrl+Shift+W |
+
+No modo Código valem todos os atalhos do VS Code.
+
+## Gerar o app para Mac
+
+Pelo GitHub, sem instalar nada: no repositório, **Actions → macOS App → Run workflow**. O app sai em **Artifacts**. Ele não tem assinatura da Apple, então na primeira vez o Mac bloqueia: libere em **Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim**. Em repositório privado, os minutos de Mac do GitHub são cobrados do seu plano.
+
+No próprio Mac: siga a seção Build do [README.md](README.md) e depois rode `port/tools/macos/package-app`.
+
+## Trocar o nome
+
+O nome, os identificadores e o endereço de atualização ficam em `port/product.json`, e o ícone em `port/AppIcon.icon`, `port/AppIcon.png` e `port/AppIcon.ico`. Hoje a Bancada não se atualiza sozinha: as versões do RSCode substituiriam a sua.
+
+Como funciona por dentro: [docs/agent-hub.md](docs/agent-hub.md).

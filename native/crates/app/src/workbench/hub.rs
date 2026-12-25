@@ -460,6 +460,10 @@ pub(super) fn window_state(role: Role, ui: UiState, home: Option<PathBuf>) -> Op
     Some(WindowState { workspace: None, backup_path: backups, ui: Some(ui), ..WindowState::default() })
 }
 
+pub(super) fn is_open(cx: &App) -> bool {
+    hub(cx).is_some()
+}
+
 pub(super) use dialogs::confirm_leave;
 
 /// Runs `run` in every workbench of the hub's window that is out of sight, which a loop over the windows misses.

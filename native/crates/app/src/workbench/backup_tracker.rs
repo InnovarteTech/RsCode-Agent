@@ -169,8 +169,9 @@ pub(crate) fn empty_window_backup_folder(user_data: &Path, restored: Option<&Pat
 /// The backup folders the open windows hold (`lifecycle.backups.home`), which `empty_window_backup_folder` skips.
 pub(crate) fn backup_folders_in_use(cx: &App) -> Vec<String> {
     let windows = cx.windows().into_iter().filter_map(|handle| handle.downcast::<Workbench>());
-    let hub = super::hub::WINDOW_ID.to_owned();
-    std::iter::once(hub).chain(windows.filter_map(|handle| Some(handle.read(cx).ok()?.lifecycle.backups.home.as_ref()?.file_name()?.to_string_lossy().into_owned()))).collect()
+    // The hub's own, which its window does not name while it shows a project.
+    let hub = super::hub::is_open(cx).then(|| super::hub::WINDOW_ID.to_owned());
+    hub.into_iter().chain(windows.filter_map(|handle| Some(handle.read(cx).ok()?.lifecycle.backups.home.as_ref()?.file_name()?.to_string_lossy().into_owned()))).collect()
 }
 
 fn rand_below_1000() -> u32 {

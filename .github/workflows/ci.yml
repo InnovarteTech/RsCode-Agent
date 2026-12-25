@@ -6,8 +6,7 @@ name: CI
 # A pull request that changes only documents runs `checks` alone (port/tools/ci/ci-changes).
 # Outside CI: ui-pair, pixel-check and api-tests need the reference app and a GUI session (port/tools/infra/studio --lane).
 on:
-  push:
-    branches: [main]
+  # Not on every push: a private repository pays for each minute, ten times over on macOS.
   pull_request:
   workflow_dispatch:
 
