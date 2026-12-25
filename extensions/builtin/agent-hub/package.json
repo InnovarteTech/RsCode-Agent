@@ -1,0 +1,223 @@
+{
+	"name": "agent-hub",
+	"displayName": "Orquestrador de Agentes",
+	"description": "Comandos, atalhos e tema da janela que organiza projetos em pastas e roda Claude Code e Codex neles.",
+	"version": "1.0.0",
+	"publisher": "rscode",
+	"license": "Apache-2.0",
+	"engines": {
+		"vscode": "^1.148.0"
+	},
+	"categories": [
+		"Themes",
+		"Other"
+	],
+	"contributes": {
+		"commands": [
+			{
+				"command": "hub.toggleCode",
+				"title": "Alternar entre Agente e Código",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.goToProject",
+				"title": "Ir para Projeto…",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.nextWaiting",
+				"title": "Ir para o Próximo Agente que Espera Você",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.showBoard",
+				"title": "Mostrar Todos os Agentes",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.toggleTerminal",
+				"title": "Mostrar ou Esconder o Terminal Avulso",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.newClaude",
+				"title": "Novo Claude Code",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.newCodex",
+				"title": "Novo Codex",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.newTerminal",
+				"title": "Novo Terminal do Projeto",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.newLooseClaude",
+				"title": "Novo Claude Code Avulso",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.newLooseCodex",
+				"title": "Novo Codex Avulso",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.newLooseTerminal",
+				"title": "Novo Terminal Avulso",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.split",
+				"title": "Dividir com Outro Agente",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.nextAgent",
+				"title": "Próximo Agente do Projeto",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.previousAgent",
+				"title": "Agente Anterior do Projeto",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.toggleChat",
+				"title": "Alternar entre Chat e Terminal",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.renameAgent",
+				"title": "Renomear Agente…",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.closeAgent",
+				"title": "Encerrar Agente",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.addProject",
+				"title": "Abrir Pasta como Projeto…",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.newFolder",
+				"title": "Nova Pasta de Projetos…",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.renameProject",
+				"title": "Renomear Projeto…",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.moveProject",
+				"title": "Mover Projeto para…",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.closeCode",
+				"title": "Fechar o Código do Projeto",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.removeProject",
+				"title": "Tirar Projeto da Barra Lateral…",
+				"category": "Agentes"
+			}
+		],
+		"keybindings": [
+			{
+				"command": "hub.toggleCode",
+				"mac": "ctrl+cmd+e",
+				"key": "ctrl+alt+e"
+			},
+			{
+				"command": "hub.goToProject",
+				"mac": "ctrl+cmd+p",
+				"key": "ctrl+alt+p"
+			},
+			{
+				"command": "hub.nextWaiting",
+				"mac": "ctrl+cmd+a",
+				"key": "ctrl+alt+a"
+			},
+			{
+				"command": "hub.showBoard",
+				"mac": "ctrl+cmd+b",
+				"key": "ctrl+alt+b"
+			},
+			{
+				"command": "hub.toggleTerminal",
+				"mac": "ctrl+cmd+t",
+				"key": "ctrl+alt+t"
+			},
+			{
+				"command": "hub.newClaude",
+				"mac": "ctrl+cmd+n",
+				"key": "ctrl+alt+n"
+			},
+			{
+				"command": "hub.newCodex",
+				"mac": "ctrl+cmd+x",
+				"key": "ctrl+alt+x"
+			},
+			{
+				"command": "hub.split",
+				"mac": "ctrl+cmd+s",
+				"key": "ctrl+alt+s"
+			},
+			{
+				"command": "hub.toggleChat",
+				"mac": "ctrl+cmd+j",
+				"key": "ctrl+alt+j"
+			},
+			{
+				"command": "hub.addProject",
+				"mac": "ctrl+cmd+o",
+				"key": "ctrl+alt+o"
+			},
+			{
+				"command": "hub.nextAgent",
+				"key": "ctrl+tab",
+				"mac": "ctrl+tab",
+				"when": "hubHome && !inQuickOpen"
+			},
+			{
+				"command": "hub.previousAgent",
+				"key": "ctrl+shift+tab",
+				"mac": "ctrl+shift+tab",
+				"when": "hubHome && !inQuickOpen"
+			},
+			{
+				"command": "hub.closeAgent",
+				"key": "ctrl+shift+w",
+				"mac": "cmd+w",
+				"when": "hubHome"
+			},
+			{
+				"command": "hub.newTerminal",
+				"key": "ctrl+shift+t",
+				"mac": "cmd+t",
+				"when": "hubHome"
+			}
+		],
+		"themes": [
+			{
+				"id": "Agent Hub Dark",
+				"label": "Bancada Escuro",
+				"uiTheme": "vs-dark",
+				"path": "./themes/dark.json"
+			}
+		],
+		"configurationDefaults": {
+			"workbench.colorTheme": "Agent Hub Dark",
+			"window.menuBarVisibility": "compact",
+			"terminal.integrated.initialHint": false
+		}
+	}
+}

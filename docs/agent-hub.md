@@ -1,0 +1,43 @@
+# The agent hub
+
+The hub is this fork's own feature: upstream has no counterpart. The first window of the app organizes projects in folders, runs Claude Code, Codex and plain terminals inside them, and opens the whole editor on a project with one key.
+
+## Where things are
+
+- `native/crates/orchestrator`: everything that needs no window. The model and its file (`orchestrator/src/model.rs`, `orchestrator/src/store.rs`), the state of an agent (`orchestrator/src/status.rs::Live`), the loopback server (`orchestrator/src/server.rs::Server`), the MCP tools (`orchestrator/src/mcp.rs::ToolCall`), the command line of each agent (`orchestrator/src/launch.rs::launch`), Git and file lists, and the reader of Claude Code's transcripts. Its tests run without the app.
+- `app/src/workbench/hub.rs`: the hub's state (`app/src/workbench/hub.rs::Hub`) and every action on it. `app/src/workbench/hub/`: the views and the commands.
+- `extensions/builtin/agent-hub`: the theme, the default settings and the keybindings. A keybinding or a color changes there, not in Rust.
+
+## Folders and projects
+
+A folder is a name in the sidebar and nothing else: it nests to any depth and says nothing about the disk. A project is one directory anywhere on the disk, in one folder or at the top. An agent belongs to one project, or to none ("Avulsos"). Moving or removing any of them never touches a file on the disk. The tree is saved in `User/agent-hub/hub.json` inside the user data folder, 400 ms after the last change, through a temporary file and a rename.
+
+## One window, many workbenches
+
+- The home workbench (`app/src/workbench/hub.rs::Role`, `Home`) owns every agent's terminal, for as long as the window lives. A terminal is always a real pty, so the agent's own interface works as it does in any terminal.
+- A project's workbench (`Project`) is a full editor on the project's directory with its own extension host. It is built the first time the project shows its code, and then kept: `app/src/workbench/hub.rs::set_mode` swaps the window's root with `Window::set_root`, a change of the port to GPUI.
+- A workbench out of sight is still open. A loop over `cx.windows()` misses it: call `app/src/workbench/hub.rs::update_parked` too when every workbench has to hear of a change. Closing the window or quitting asks each of them about unsaved files (`app/src/workbench/lifecycle.rs`, `veto_shutdown`).
+
+## Drawing
+
+Each part of the hub is a cached view of its own (`app/src/workbench/hub/region.rs`), so an agent's output draws its terminal and not the sidebar. `app/src/workbench/hub.rs::edit` is the one way to change the hub: it notifies the views and saves. Git and directory lists are read on a background thread, for the project in front only, and only while the window is active.
+
+## How the state of an agent is known
+
+- Claude Code: HTTP hooks, given on the command line with `--settings`. The user's own settings files are never written. A `PermissionRequest` hook stays open until the user answers in the hub or in the terminal, whichever comes first.
+- Codex: its terminal title (a spinner while it works) and its terminal notifications, both turned on with `-c` on the command line. An approval of Codex is answered in its terminal.
+- A plain terminal has no state.
+
+A finished Claude Code or Codex keeps its session id, and opening it again resumes the conversation.
+
+## The MCP server
+
+Every agent the hub starts is connected to the MCP server named `editor`, on the same loopback server as the hooks. Arranging folders and projects, listing them and opening a file run at once. Starting, stopping, reading or writing to another agent, opening a terminal and removing a project ask the user first (`orchestrator/src/mcp.rs`, `needs_approval`).
+
+The server listens on 127.0.0.1 only. Each agent has a token of its own, passed in the `AGENT_HUB_TOKEN` variable and never on the command line, and every request without a known token is refused. The token dies with the agent.
+
+## Traps
+
+- A hub key has to pass the terminal: a command that starts with `hub.` skips the shell (`app/src/workbench/terminal_view.rs`, `skips_shell`).
+- An action that swaps the window's root cannot run inside an update of the workbench it replaces: use `app/src/workbench/hub.rs::run_later`.
+- Text of the hub is in Portuguese in the source. It has no language pack entries.
