@@ -12,6 +12,7 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
+orchestrator = { path = "../orchestrator" }
 ghostty_vt = { path = "../ghostty_vt" }
 libc = "0.2"
 anyhow.workspace = true

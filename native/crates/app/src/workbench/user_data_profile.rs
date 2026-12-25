@@ -415,6 +415,7 @@ fn did_change_profiles(cx: &mut App) {
     for handle in cx.windows().into_iter().filter_map(|handle| handle.downcast::<Workbench>()) {
         let _ = handle.update(cx, |workbench, window, cx| workbench.on_did_change_profiles(window, cx));
     }
+    super::hub::update_parked(cx, Workbench::on_did_change_profiles);
 }
 
 /// `registerNewWindowAction`'s id; upstream's `name.replace('/\s+/', '_')` replaces a literal string, so the name

@@ -52,6 +52,9 @@ impl Workbench {
     /// editor (its tab and the window title follow its title), while an editor window is open (it draws from the
     /// Workbench) or before the Terminal view drew.
     pub(super) fn notify_terminal_parts(&mut self, id: u32, cx: &mut Context<Self>) {
+        if self.is_hub_home() {
+            return super::hub::terminal_changed(id, cx);
+        }
         let in_editor = self.editors.all_tabs().any(|editor| editor.document().scheme == TERMINAL_EDITOR_SCHEME && instance_id(&editor.document().path) == Some(id));
         let windows = self.auxiliary_windows.part_ids().next().is_some();
         match self.terminal_view.drawn_in().filter(|_| !in_editor && !windows) {

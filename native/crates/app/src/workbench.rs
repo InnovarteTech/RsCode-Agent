@@ -108,6 +108,7 @@ mod find_widget;
 mod folding_providers;
 mod auto_save;
 pub(crate) mod host;
+pub(crate) mod hub;
 mod power;
 pub(crate) mod command_line;
 #[cfg(unix)]
@@ -409,6 +410,8 @@ pub struct Workbench {
     wait_markers: Vec<PathBuf>,
     /// `IEnvironmentService.isExtensionDevelopment`.
     pub extension_development: bool,
+    /// This workbench's part in the window of the agent hub.
+    pub(crate) hub_role: hub::Role,
     /// The window's `--extensionDevelopmentPath` and `--extensionTestsPath`, kept for a host restart and a reload.
     pub development: Option<exthost::extension_development::ExtensionDevelopment>,
     /// The window's `--inspect[-brk]-extensions`, `--debugId` and `--extensionEnvironment`.
@@ -735,6 +738,9 @@ impl Render for Workbench {
             self.window_glass = glass;
             window.set_background_appearance(self.theme.window_background());
         }
+        if self.is_hub_home() {
+            return self.render_hub_home(window, cx);
+        }
         // Cursors move and editors switch on many paths; every one of them renders.
         self.root_ping.read(cx);
         // Before anything reads a cursor: an edit through another editor of the model leaves it past the line end (rscode#909).
@@ -804,7 +810,22 @@ impl Render for Workbench {
         let main_group = self.part_active_group(editor_groups::MAIN_PART).expect("the main part has a group");
         let status_bar = self.is_status_bar_visible().then(|| self.part_view(part_view::CachedPart::StatusBar, cx));
         let native_menu_bar = self.native_menu_bar(window, cx);
-        let title_bar = self.shows_custom_title_bar(window).then(|| self.part_view(part_view::CachedPart::TitleBar, cx));
+        // In the agent hub's window its title bar takes the place of the workbench's, and its strip and dock the sides.
+        let hub_sides = self.hub_sides(window, cx);
+        let title_bar = match hub_sides {
+            Some(_) => Some(div().w_full().h(px(hub::TITLE_HEIGHT)).flex_none().bg(gpui::rgb(0x1f1f1f)).child(hub::region(hub::Kind::TitleBar, cx)).into_any_element()),
+            None => self.shows_custom_title_bar(window).then(|| self.part_view(part_view::CachedPart::TitleBar, cx).into_any_element()),
+        };
+        let (strip, dock) = hub_sides.unwrap_or_default();
+        let middle = self.middle_section(gpui::size(viewport.width - px(strip + dock), viewport.height), window, cx);
+        let middle = match hub_sides {
+            Some(_) => {
+                let strip = div().w(px(strip)).h_full().flex_none().child(hub::region(hub::Kind::Strip, cx));
+                let dock = (dock > 0.).then(|| self.hub_dock(dock, cx));
+                div().flex_1().min_h_0().w_full().flex().child(strip).child(middle.flex_1().min_w_0()).children(dock)
+            }
+            None => middle,
+        };
         let grid = div()
             .absolute()
             .left(px(inset))
@@ -816,7 +837,7 @@ impl Render for Workbench {
             .children(native_menu_bar)
             .children(title_bar)
             .children(self.banner_part(window, cx))
-            .child(self.middle_section(viewport, window, cx))
+            .child(middle)
             .children(status_bar);
         self.cancel_hidden_panel_selection();
         let modal_editor = self.modal_group_widget(window, cx);
@@ -830,6 +851,7 @@ impl Render for Workbench {
         let hover = if overlays_here { self.hover_widget(window, cx) } else { None };
         let dialog = if overlays_here { self.custom_dialog_widget(window, cx) } else { None };
         let accessible_view = self.accessible_view_widget(window, cx);
+        let hub_overlays = self.hub_project_overlays(window, cx);
         self.schedule_menubar_update(window, cx);
         self.with_group(main_group, |workbench| workbench.sync_window_title(window));
         // The labels drawn above asked for the decorations they lack.
@@ -854,6 +876,7 @@ impl Render for Workbench {
             })
             .children(modal_editor)
             .children(profile_icon_picker)
+            .children(hub_overlays.into_iter().map(webview_panels::over_webviews))
             // The quick input lives in the workbench container, inside the window border as the grid.
             .children(quick_input.map(|widget| webview_panels::over_webviews(div().absolute().left(px(inset)).top(px(inset)).child(widget))))
             .children(notifications.map(webview_panels::over_webviews))
@@ -892,6 +915,7 @@ impl Render for Workbench {
             }))
             // style.css: .macos-tahoe windows round 16px, older macOS 10px.
             .when_some(window_border, |root, border| root.child(div().absolute().inset_0().border_1().rounded(px(if is_tahoe_or_newer() { 16. } else { 10. })).border_color(border)))
+            .into_any_element()
     }
 }
 
@@ -928,6 +952,7 @@ impl Workbench {
             wait_shown: Vec::new(),
             wait_markers: Vec::new(),
             extension_development: false,
+            hub_role: hub::Role::None,
             development: None,
             extension_host_debug: Default::default(),
             extension_host_starts: 0,
@@ -1327,11 +1352,13 @@ impl Workbench {
         workbench.register_testing_commands();
         workbench.register_testing_peek_commands();
         workbench.register_menubar_commands();
+        workbench.register_hub_commands();
         // Keybindings resolve before the focused element sees the key, and with nothing focused too.
         let entity = cx.entity().downgrade();
         cx.intercept_keystrokes(move |event, window, cx| {
             // Every window's keys come here: this workbench takes those of its own windows.
-            if auxiliary_windows::window_workbench(window, cx).is_none_or(|owner| owner.entity_id() != entity.entity_id()) {
+            let owner = auxiliary_windows::window_workbench(window, cx).map(|owner| hub::key_owner(&owner, window, cx).unwrap_or(owner));
+            if owner.is_none_or(|owner| owner.entity_id() != entity.entity_id()) {
                 return;
             }
             // A key a webview's page takes comes back as its `did-keydown` (webview::page_takes_keystroke).
@@ -1341,6 +1368,9 @@ impl Workbench {
             }
             let _ = entity.update(cx, |workbench, cx| {
                 workbench.user_activity(cx);
+                if workbench.is_hub_home() && workbench.terminal_view.focus.is_focused(window) {
+                    hub::typed(workbench.terminal_view.active_instance_id(), cx);
+                }
                 let can_repeat = !crate::webview::PAGE_KEY.get() && !event.context_stack.iter().any(|context| context.contains("Webview"));
                 workbench.dispatch_key(&event.keystroke, can_repeat, window, cx)
             });

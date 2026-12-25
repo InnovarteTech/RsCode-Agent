@@ -110,6 +110,9 @@ impl Workbench {
             workbench.lifecycle.window_closed = true;
             workbench.delete_wait_markers();
             workbench.remove_auxiliary_windows(cx);
+            if workbench.hub_role != super::hub::Role::None {
+                super::hub::closed(cx);
+            }
             window.remove_window();
         });
     }
@@ -152,7 +155,27 @@ impl Workbench {
         self.lifecycle.shutting_down = true;
         let keyboard = window.modifiers().modified();
         cx.spawn_in(window, async move |workbench, cx| {
-            let veto = before_shutdown(&workbench, reason, keyboard, cx).await;
+            let mut veto = before_shutdown(&workbench, reason, keyboard, cx).await;
+            // The hub's window holds the editors of other projects too: each is asked, and saves its state, as a
+            // window of its own.
+            if !veto && matches!(reason, ShutdownReason::Close | ShutdownReason::Quit) {
+                let others = cx.update(|_, cx| super::hub::others(workbench.entity_id(), cx)).unwrap_or_default();
+                for other in others {
+                    let other = other.downgrade();
+                    veto = before_shutdown(&other, ShutdownReason::Quit, keyboard, cx).await;
+                    if veto {
+                        break;
+                    }
+                    let drain = other.update(cx, |other, cx| {
+                        other.will_save_state();
+                        other.delete_wait_markers();
+                        other.drain_extension_locks(cx)
+                    });
+                    if let Ok(drain) = drain {
+                        drain.await;
+                    }
+                }
+            }
             let _ = workbench.update(cx, |workbench, _| workbench.lifecycle.shutting_down = false);
             let _ = sender.send(veto);
         })
@@ -162,7 +185,11 @@ impl Workbench {
 
     /// `toWindowState`.
     fn window_state(&self, window: &Window, cx: &App) -> WindowState {
-        WindowState::of(self.workspace(), self.lifecycle.backups.home.clone(), Some(windows_state::ui_state(window, cx)))
+        let (home, ui) = (self.lifecycle.backups.home.clone(), windows_state::ui_state(window, cx));
+        if let Some(state) = super::hub::window_state(self.hub_role, ui.clone(), home.clone()) {
+            return state;
+        }
+        WindowState::of(self.workspace(), home, Some(ui))
     }
 
     /// `showSaveConfirm`: Save (Save All for more than one), Don't Save, Cancel; Don't Save without a dialog while

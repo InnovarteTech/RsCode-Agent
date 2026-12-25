@@ -3098,6 +3098,13 @@ impl Window {
         view
     }
 
+    /// Makes a view that already exists the root of the window. The one it replaces stays alive while something
+    /// else holds it, and can come back the same way.
+    pub fn set_root(&mut self, view: AnyView) {
+        self.root = Some(view);
+        self.refresh();
+    }
+
     /// Returns the root entity of the window, if it has one.
     pub fn root<E>(&self) -> Option<Option<Entity<E>>>
     where

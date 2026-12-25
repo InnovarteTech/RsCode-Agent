@@ -530,10 +530,12 @@ impl Workbench {
 
     /// Runs `run` with the workbench's window, for work a caller without one must do there.
     pub(super) fn in_window(&self, cx: &mut Context<Self>, run: impl FnOnce(&mut Workbench, &mut Window, &mut Context<Workbench>) + 'static) {
-        cx.spawn(async move |_, cx| {
-            let window = cx.update(|cx| cx.windows().into_iter().find_map(|window| window.downcast::<Workbench>()));
+        let own = self.auxiliary_windows.main_window;
+        cx.spawn(async move |workbench, cx| {
+            let window = own.or_else(|| cx.update(|cx| cx.windows().into_iter().find(|window| window.downcast::<Workbench>().is_some())));
             if let Some(window) = window {
-                let _ = window.update(cx, |workbench, window, cx| run(workbench, window, cx));
+                // The workbench can be one the agent hub keeps out of sight, so it is not looked up from the window.
+                let _ = window.update(cx, |_, window, cx| workbench.update(cx, |workbench, cx| run(workbench, window, cx)));
             }
         })
         .detach();

@@ -660,6 +660,9 @@ impl Workbench {
         let mut context = crate::contextkey::KeyContext::new(self.settings.lock().unwrap().configuration.context_keys());
         context.insert("isEditContextSupported".into(), json!(crate::webview::EDIT_CONTEXT_SUPPORTED));
         context.extend(self.context_keys.clone());
+        if self.is_hub_home() {
+            context.insert("hubHome".into(), json!(true));
+        }
         // update.ts CONTEXT_UPDATE_STATE.
         context.insert("updateState".into(), json!(self.update_state.type_name()));
         // update.ts MAJOR_MINOR_UPDATE_AVAILABLE, set while an update is ready.

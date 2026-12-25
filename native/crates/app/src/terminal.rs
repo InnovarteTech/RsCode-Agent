@@ -104,6 +104,8 @@ pub struct TerminalInstance {
     pub clipboard_requests: Vec<String>,
     /// OSC 99 notification sequences, the data after `99;`, for the workbench's handler.
     pub osc99_sequences: Vec<String>,
+    /// The texts of OSC 9 notifications, by which a program of the agent hub asks for the user.
+    pub osc9_messages: Vec<String>,
     pub osc99: osc99::Osc99,
     /// The selection parameter (`c`, `p`, ...) of each OSC 52 `?` query, answered with the clipboard's text.
     pub clipboard_loads: Vec<String>,
@@ -238,6 +240,7 @@ impl TerminalInstance {
             scroll_revision: 0,
             clipboard_requests: Vec::new(),
             osc99_sequences: Vec::new(),
+            osc9_messages: Vec::new(),
             osc99: osc99::Osc99::default(),
             recording: None,
             clipboard_loads: Vec::new(),
@@ -386,6 +389,11 @@ impl TerminalInstance {
             fed = sequence.end;
             if let Some(data) = sequence.payload.strip_prefix("99;") {
                 self.osc99_sequences.push(data.to_owned());
+            }
+            // ConEmu's `9;4;` progress shares the number; nobody else takes the messages, so the last few are enough.
+            if let Some(data) = sequence.payload.strip_prefix("9;").filter(|data| !data.starts_with("4;")) {
+                self.osc9_messages.truncate(8);
+                self.osc9_messages.push(data.to_owned());
             }
             if let Some(data) = sequence.payload.strip_prefix("52;") {
                 self.clipboard_sequence(data);

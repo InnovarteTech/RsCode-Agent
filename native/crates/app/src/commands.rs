@@ -123,6 +123,10 @@ impl Workbench {
     /// `CommandService.executeCommand`: runs the command at once when `onCommand:<id>` is done or the host is not up yet,
     /// else waits for that activation first, registered or not, as an extension may override the command (issue #71471).
     pub fn execute_command(&mut self, id: &str, args: Vec<Value>, window: &mut Window, cx: &mut Context<Self>) -> Outcome {
+        let args = match self.forward_to_editor(id, args, window, cx) {
+            Ok(outcome) => return outcome,
+            Err(args) => args,
+        };
         self.welcome_command_executed(id);
         self.record_terminal_command(id);
         let side = self.leave_side_group_for(id);

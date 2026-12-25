@@ -156,6 +156,9 @@ impl Workbench {
 
     /// `relaunch` with `config`'s forced profile (`forceProfile`, `forceTempProfile`) and `noRecentEntry`.
     pub(super) fn relaunch_with(&mut self, reason: ShutdownReason, workspace: Option<config::workspace::Workspace>, files: FilesToOpen, config: &OpenConfig, window: &mut Window, cx: &mut Context<Self>) -> Outcome {
+        if let Some(outcome) = self.relaunch_in_hub(reason, workspace.as_ref(), window, cx) {
+            return outcome;
+        }
         let (forced_profile, no_recent_entry) = (config.profile.clone(), config.no_recent_entry);
         self.shutdown(reason, window, cx, move |workbench, window, cx| {
             let ended = workbench.lifecycle.session_ended.take();
@@ -355,6 +358,17 @@ pub(crate) fn start_open_window(args: Vec<String>, cwd: PathBuf, from_dock: bool
         command_line.without_window();
     }
     let CommandLine { workspaces, folder_uris, folders_to_add, folders_to_remove, folder_uris_to_remove, mut files, new_window, reuse_window } = command_line;
+    let (mut workspaces, mut new_window) = (workspaces, new_window);
+    // The agent hub takes folders and the files of its projects, unless a window of its own was asked for.
+    if !new_window && !profile.is_forced() && files.wait_marker.is_none() {
+        let given = !workspaces.is_empty() || !files.open.is_empty();
+        super::hub::open_from_command_line(&mut workspaces, &mut files.open, cx);
+        if given && workspaces.is_empty() && files.is_empty() && folders_to_add.is_empty() {
+            return;
+        }
+    }
+    // The hub's own workbench has no editors to open the rest in.
+    new_window |= last_active.and_then(|handle| handle.read(cx).ok()).is_some_and(Workbench::is_hub_home) && !parsed.positional.is_empty();
     let setting = |key: &str, cx: &App| last_active.and_then(|handle| handle.read(cx).ok()).map(|workbench| workbench.setting(key));
     // `--remove` folders leave the last active window, before any folder opens.
     let mut removed_in_window = false;

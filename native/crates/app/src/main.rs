@@ -320,8 +320,10 @@ fn main() -> anyhow::Result<()> {
     let application = application();
     // A click on the Dock icon without a window opens an empty one, as `app.on('activate')` does in app.ts.
     application.on_reopen(|cx| {
-        if cx.windows().is_empty() {
-            open_window_or_log(WindowRequest::default(), cx);
+        if cx.windows().is_empty()
+            && let Err(error) = workbench::hub::open(None, None, cx)
+        {
+            eprintln!("[hub] {error:#}");
         }
     });
     // app.ts `open-url` and `open-file`: the bundle's CFBundleURLTypes route `code-oss://` urls here, its
@@ -352,7 +354,10 @@ fn main() -> anyhow::Result<()> {
             ui.minimized &= exact_restore.is_some();
         }
         reuse_startup_backup(&app.user_data, &mut startup[0], &mut restored);
-        let opens_startup = !opens_documents && (!no_cli_paths || restored.is_empty());
+        // The agent hub takes the place of the first window: a folder of the command line opens in it as a project.
+        let hub_ui = workbench::hub::take_window(&mut restored);
+        let hub_folder = startup.first().filter(|first| restores && startup.len() == 1 && first.files.is_empty()).and_then(|first| workbench::hub::project_folder(first.workspace.as_ref()?));
+        let opens_startup = !opens_documents && hub_folder.is_none() && (!no_cli_paths || !restores);
         cx.spawn(async move |cx| {
             let mut opened_urls = futures::StreamExt::chain(futures::stream::iter(launch_urls), urls);
             while let Some(opened) = futures::StreamExt::next(&mut opened_urls).await {
@@ -367,6 +372,9 @@ fn main() -> anyhow::Result<()> {
         workbench::watch_macos_quit(cx);
         for window in restored {
             open_window_or_log(restored_request(window), cx);
+        }
+        if restores && let Err(error) = workbench::hub::open(hub_ui, hub_folder, cx) {
+            eprintln!("[hub] {error:#}");
         }
         if opens_startup {
             let (opened, files_window) = open_startup_windows(startup.into_iter(), |request| open_window(request, cx));
@@ -442,6 +450,8 @@ pub(crate) struct WindowRequest {
     /// The title bar style of a window that loads again (`load_in_window`): the frame it was created with, though
     /// `window.titleBarStyle` changed meanwhile (title_bar_style.rs).
     pub native_title_bar: Option<bool>,
+    /// The workbench's part in the agent hub's window.
+    pub hub_role: workbench::hub::Role,
 }
 
 /// windowsMainService.ts `open`: focus the window with files after opening the other workspaces.
@@ -618,6 +628,12 @@ pub(crate) fn load_in_window(handle: gpui::AnyWindowHandle, request: WindowReque
     })
 }
 
+/// A workbench for a window that is already open and shows it only when it becomes its root (`Window::set_root`).
+pub(crate) fn mount_workbench(request: WindowRequest, window: &mut Window, cx: &mut App) -> anyhow::Result<gpui::Entity<Workbench>> {
+    let (prepared, _) = prepare_window(request, cx)?;
+    Ok(cx.new(|cx| build_workbench(prepared, window, cx)))
+}
+
 /// A window's request with what `prepare_window` read for it: everything its workbench starts from but the platform
 /// window.
 struct PreparedWindow {
@@ -657,13 +673,14 @@ struct PreparedWindow {
     keybindings_file: PathBuf,
     window_decorations: Option<gpui::WindowDecorations>,
     extension_tests: bool,
+    hub_role: workbench::hub::Role,
 }
 
 /// What a window's workbench starts from, read before there is a platform window: its profile, extensions, storage,
 /// settings, trust and theme; the request goes into the recently opened. With the size, place and mode of a restored
 /// window.
 fn prepare_window(request: WindowRequest, cx: &mut App) -> anyhow::Result<(PreparedWindow, Option<windows_state::UiState>)> {
-    let WindowRequest { workspace, files, development, host_debug, open_url, screenshot, screenshot_keys, screenshot_input, export_default_keybindings, backup_folder, ui, profile: cli_profile, no_recent_entry, native_title_bar } = request;
+    let WindowRequest { workspace, files, development, host_debug, open_url, screenshot, screenshot_keys, screenshot_input, export_default_keybindings, backup_folder, ui, profile: cli_profile, no_recent_entry, native_title_bar, hub_role } = request;
     let app = cx.global::<AppState>();
     let (args, runtime, user_data, app_root, builtins, shared_storage) = (app.args.clone(), app.runtime, app.user_data.clone(), app.app_root.clone(), app.builtins.clone(), app.shared_storage.clone());
     let flag_value = |flag: &str| args.iter().position(|arg| arg == flag).and_then(|i| args.get(i + 1)).cloned();
@@ -696,6 +713,7 @@ fn prepare_window(request: WindowRequest, cx: &mut App) -> anyhow::Result<(Prepa
     // development window, which has no backups, keeps the fixed `ext-dev` one.
     let empty_window = workspace.is_none().then(|| match development {
         Some(_) => "ext-dev".to_owned(),
+        None if hub_role == workbench::hub::Role::Home => workbench::hub::WINDOW_ID.to_owned(),
         None => workbench::empty_window_backup_folder(&user_data, backup_folder.as_deref(), &workbench::backup_folders_in_use(cx)),
     });
     let storage = match extension_tests {
@@ -826,6 +844,7 @@ fn prepare_window(request: WindowRequest, cx: &mut App) -> anyhow::Result<(Prepa
         keybindings_file,
         window_decorations,
         extension_tests,
+        hub_role,
     };
     Ok((prepared, ui))
 }
@@ -902,6 +921,7 @@ fn build_workbench(prepared: PreparedWindow, window: &mut Window, cx: &mut gpui:
         file_icons,
         color_themes,
         keybindings_file,
+        hub_role,
         ..
     } = prepared;
     perf::mark("code/willStartWorkbench");
@@ -910,6 +930,8 @@ fn build_workbench(prepared: PreparedWindow, window: &mut Window, cx: &mut gpui:
     host.configuration_scopes = development.is_some();
     perf::mark("code/willCreateWorkbenchContributions/1");
     let mut workbench = Workbench::new(theme, app_root.clone(), workspace.clone(), languages, settings.clone(), host, cx);
+    workbench.hub_role = hub_role;
+    let home = hub_role == workbench::hub::Role::Home;
     if let Some(native_title_bar) = native_title_bar {
         workbench.native_title_bar = native_title_bar;
     }
@@ -920,8 +942,7 @@ fn build_workbench(prepared: PreparedWindow, window: &mut Window, cx: &mut gpui:
     workbench.apply_proxy_settings();
     let window_logs = exthost::session::window_logs_path(&user_data);
     workbench.register_window_log(window_logs.join("renderer.log"));
-    let home = home_dir().unwrap_or_default();
-    workbench.start_logs(output::log_levels::argv_file(&home), window_logs.parent().expect("a session folder").to_path_buf(), cx);
+    workbench.start_logs(output::log_levels::argv_file(&home_dir().unwrap_or_default()), window_logs.parent().expect("a session folder").to_path_buf(), cx);
     workbench.skip_dialogs = development.as_ref().is_some_and(|development| development.tests_path.is_some());
     workbench.refresh_keyboard_mapper();
     workbench.extensions_viewlet.disabled_in_env = disabled_in_env.clone();
@@ -973,15 +994,25 @@ fn build_workbench(prepared: PreparedWindow, window: &mut Window, cx: &mut gpui:
     workbench.shared_storage = shared_storage;
     workbench.watch_recently_opened(window, cx);
     workbench.watch_window_focus(window, cx);
-    workbench.watch_window_close(window, cx);
+    // One listener per window: the hub's asks every workbench it holds.
+    if hub_role != workbench::hub::Role::Project {
+        workbench.watch_window_close(window, cx);
+    }
     workbench.set_installed_extensions(builtins.clone(), user_extensions.clone_for_profile(), developed.clone(), cx);
     workbench.start_extensions_watcher(cx);
     workbench.set_user_data_profiles(profile, cx);
     workbench.install_template_extensions(window, cx);
-    workbench.offer_settings_import(window, cx);
+    if hub_role != workbench::hub::Role::Project {
+        workbench.offer_settings_import(window, cx);
+    }
     workbench.start_terminal_host();
     workbench.watch_editor_focus(window, cx);
     workbench.watch_comment_reply_blur(window, cx);
+    // The hub's own workbench has no folder, editors or extension host: only the agents' terminals live in it.
+    if home {
+        workbench.restored_at = Some(std::time::Instant::now());
+        return workbench;
+    }
     workbench.show_trust_modal_on_start(window, cx);
     workbench.restore_notebook_editors(window, cx);
     let backup_folder = empty_window.map(|folder| user_data.join("Backups").join(folder));
@@ -1004,7 +1035,7 @@ fn build_workbench(prepared: PreparedWindow, window: &mut Window, cx: &mut gpui:
         workbench.restore_auxiliary_windows(cx);
     }
     workbench.revive_terminals(window, cx);
-    workbench.run_startup_page(args.iter().any(|arg| arg == "--skip-welcome"), window, cx);
+    workbench.run_startup_page(hub_role == workbench::hub::Role::Project || args.iter().any(|arg| arg == "--skip-welcome"), window, cx);
     workbench.show_release_notes_after_update(args.iter().any(|arg| arg == "--skip-release-notes"), window, cx);
     perf::set_startup_editors(workbench.visible_editor_ids());
     perf::mark("code/didRestoreEditors");

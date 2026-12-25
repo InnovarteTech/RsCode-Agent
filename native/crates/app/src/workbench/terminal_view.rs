@@ -84,6 +84,8 @@ enum SelectionDrag {
 }
 
 pub struct TerminalView {
+    /// The agent hub's own workbench, whose terminals are in no group or editor: the one with the focus is `active_editor`.
+    pub(super) hub: bool,
     pub(super) focus: FocusHandle,
     #[cfg(target_os = "macos")]
     ime_blur: Option<(ime::Owner, [gpui::Subscription; 2])>,
@@ -262,6 +264,7 @@ impl TerminalView {
             profiles::prefetch_wsl_distros();
         }
         TerminalView {
+            hub: false,
             focus: cx.focus_handle().tab_stop(true),
             #[cfg(target_os = "macos")]
             ime_blur: None,
@@ -396,7 +399,7 @@ impl TerminalView {
         if self.active_instance_id() != Some(id) {
             self.reset_ime();
         }
-        self.active_editor = self.editor_instances.contains(&id).then_some(id);
+        self.active_editor = (self.hub || self.editor_instances.contains(&id)).then_some(id);
         self.last_active_editor = self.active_editor;
         self.select_panel_instance(id);
     }
@@ -1254,6 +1257,12 @@ impl Workbench {
         }
         let notifications = self.terminal_view.instance(id).is_some_and(|instance| !instance.osc99_sequences.is_empty());
         self.terminal_osc99(id, window, cx);
+        if self.is_hub_home()
+            && let Some(instance) = self.terminal_view.instance_mut(id)
+        {
+            let notifications = std::mem::take(&mut instance.osc9_messages);
+            super::hub::terminal_output(id, instance.sequence_title.as_deref(), notifications, cx);
+        }
         AppliedTerminalData { input_changed, redraw_all: notifications || command_changed, render_hold_released }
     }
 
@@ -1358,6 +1367,9 @@ impl Workbench {
             self.close_terminal_editor(id, cx);
         }
         self.terminal_closed(instance, exit_reason);
+        if self.is_hub_home() {
+            super::hub::terminal_ended(id, cx);
+        }
         // terminalTaskSystem.ts `onDisposed`: a task whose terminal goes ends with it.
         self.task_process_exited(id, None, window, cx);
         self.forget_task_terminal(id);
@@ -1365,7 +1377,7 @@ impl Workbench {
             if had_focus && self.editors.active().is_some() {
                 window.focus(&self.editor_focus, cx);
             }
-        } else if self.terminal_view.groups.is_empty() {
+        } else if self.terminal_view.groups.is_empty() && !self.is_hub_home() {
             self.hide_terminal_view_on_last_closed(cx);
         } else if had_focus {
             window.focus(&self.terminal_view.focus, cx);
@@ -1800,7 +1812,8 @@ impl Workbench {
         if configured.contains(&command) {
             return true;
         }
-        DEFAULT_COMMANDS_TO_SKIP_SHELL.contains(&command) && !configured.iter().any(|entry| entry.strip_prefix('-') == Some(command))
+        // The agent hub's own commands work from its terminals, where the user spends the time.
+        (DEFAULT_COMMANDS_TO_SKIP_SHELL.contains(&command) || command.starts_with("hub.")) && !configured.iter().any(|entry| entry.strip_prefix('-') == Some(command))
     }
 
     /// The view's title actions in the panel title (terminalMenus.ts `MenuId.ViewTitle`): the active terminal while

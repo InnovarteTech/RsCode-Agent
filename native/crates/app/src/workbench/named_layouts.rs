@@ -944,6 +944,7 @@ fn notify_named_layouts_stored(cx: &mut App) {
     for handle in cx.windows().into_iter().filter_map(|handle| handle.downcast::<Workbench>()) {
         let _ = handle.update(cx, |workbench, _, cx| workbench.named_layouts_changed_elsewhere(cx));
     }
+    super::hub::update_parked(cx, |workbench, _, cx| workbench.named_layouts_changed_elsewhere(cx));
 }
 
 fn layout_key(id: &str, key: &str) -> String {
