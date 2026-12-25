@@ -29,6 +29,10 @@ jobs:
         working-directory: native
         env:
           ARCH: ${{ inputs.arch }}
+          # Lighter than the release profile, whose fat LTO takes over an hour on this runner.
+          CARGO_PROFILE_RELEASE_LTO: thin
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
+          CARGO_PROFILE_RELEASE_DEBUG: 0
         run: |
           if [[ $ARCH == x64 ]]; then
             rustup target add x86_64-apple-darwin
