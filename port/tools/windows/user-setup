@@ -11,7 +11,7 @@ if (target !== 'system' && target !== 'user') throw new Error('Expected user or 
 const arch = process.env.SIGNING_ARCH ?? (process.arch === 'arm64' ? 'arm64' : 'x64');
 if (arch !== 'x64' && arch !== 'arm64') throw new Error('Expected x64 or arm64');
 const targetDir = process.env.CARGO_TARGET_DIR ?? join(process.cwd(), 'native/target');
-const source = join(targetDir, `RSCode-win32-${arch}`);
+const source = join(targetDir, `Bancada-win32-${arch}`);
 const out = process.env.OUT ?? targetDir;
 const productPath = join(source, 'resources/app/product.json');
 const product = JSON.parse(readFileSync(productPath, 'utf8'));

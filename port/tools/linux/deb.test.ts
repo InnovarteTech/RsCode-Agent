@@ -20,7 +20,7 @@ function build(product: Record<string, unknown> | null = stable, umask?: string)
 	const dir = mkdtempSync(join(tmpdir(), 'deb-test-'));
 	dirs.push(dir);
 	const src = join(dir, 'vscode');
-	const folder = join(dir, 'RSCode-linux-x64');
+	const folder = join(dir, 'Bancada-linux-x64');
 	fakeVscodeSrc(src);
 	fakeFolder(folder, product);
 	const deb = join(dir, 'out.deb');

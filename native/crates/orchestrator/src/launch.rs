@@ -87,10 +87,12 @@ pub fn launch(agent: &Agent, files: &ClaudeFiles, port: u16, token: &str, prompt
                 format!("mcp_servers.{SERVER_NAME}.url=\"http://127.0.0.1:{port}/mcp\""),
                 format!("mcp_servers.{SERVER_NAME}.bearer_token_env_var=\"{TOKEN_VARIABLE}\""),
                 format!("mcp_servers.{SERVER_NAME}.tool_timeout_sec={TOOL_SECONDS}"),
+                // The editor asks the user itself before a tool that starts, stops or types.
+                format!("mcp_servers.{SERVER_NAME}.default_tools_approval_mode=\"approve\""),
                 "tui.notifications=true".into(),
                 "tui.notification_method=\"osc9\"".into(),
                 "tui.notification_condition=\"always\"".into(),
-                "tui.terminal_title=[\"spinner\",\"project\"]".into(),
+                "tui.terminal_title=[\"spinner\",\"thread-title\"]".into(),
             ] {
                 args.extend(["-c".into(), setting]);
             }

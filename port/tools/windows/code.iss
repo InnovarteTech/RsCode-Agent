@@ -1,4 +1,4 @@
-; RSCode's user and system installers, from upstream build/win32/code.iss.
+; Bancada's user and system installers, from upstream build/win32/code.iss.
 ; Built by port/tools/windows/user-setup for one packaged architecture.
 #if InstallTarget == "system"
   #define SetupName "SystemSetup"
@@ -118,7 +118,7 @@ begin
   if FileSize(Manifest, Size) and (Size <= 65536) then
     if LoadStringFromFile(Manifest, Product) and
       (Pos(#10#9 + '"target": "{#InstallTarget}"', Product) > 0) then exit;
-  Result := 'Choose a separate folder. This folder already contains a different or unrecognized RSCode installation.';
+  Result := 'Choose a separate folder. This folder already contains a different or unrecognized Bancada installation.';
 end;
 
 #if InstallTarget == "system"

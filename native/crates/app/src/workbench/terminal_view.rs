@@ -1812,8 +1812,9 @@ impl Workbench {
         if configured.contains(&command) {
             return true;
         }
-        // The agent hub's own commands work from its terminals, where the user spends the time.
-        (DEFAULT_COMMANDS_TO_SKIP_SHELL.contains(&command) || command.starts_with("hub.")) && !configured.iter().any(|entry| entry.strip_prefix('-') == Some(command))
+        // The hub's window is made of terminals: its own commands and the ones that leave or set up the app work from them.
+        const HUB: &[&str] = &["workbench.action.quit", "workbench.action.closeWindow", "workbench.action.openSettings"];
+        (DEFAULT_COMMANDS_TO_SKIP_SHELL.contains(&command) || command.starts_with("hub.") || (self.is_hub_home() && HUB.contains(&command))) && !configured.iter().any(|entry| entry.strip_prefix('-') == Some(command))
     }
 
     /// The view's title actions in the panel title (terminalMenus.ts `MenuId.ViewTitle`): the active terminal while

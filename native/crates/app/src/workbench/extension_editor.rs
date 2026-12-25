@@ -919,7 +919,7 @@ fn not_available(extension: &Extension) -> Option<String> {
         (None, Some(local)) => exthost::zed_manifest::left_out_parts(&exthost::zed_manifest::provides(&local.description[exthost::zed_manifest::MANIFEST_KEY])),
         (None, None) => Vec::new(),
     };
-    (!parts.is_empty()).then(|| format!("Not available in RSCode: {}", parts.join(", ")))
+    (!parts.is_empty()).then(|| format!("Not available in {}: {}", crate::product::name_long(), parts.join(", ")))
 }
 
 #[cfg(test)]

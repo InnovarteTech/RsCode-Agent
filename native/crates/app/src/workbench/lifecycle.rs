@@ -159,6 +159,12 @@ impl Workbench {
             // The hub's window holds the editors of other projects too: each is asked, and saves its state, as a
             // window of its own.
             if !veto && matches!(reason, ShutdownReason::Close | ShutdownReason::Quit) {
+                let stays = workbench.update_in(cx, |workbench, window, cx| (workbench.hub_role != super::hub::Role::None).then(|| super::hub::confirm_leave(window, cx)).flatten());
+                if let Ok(Some(leaves)) = stays {
+                    veto = !leaves.await;
+                }
+            }
+            if !veto && matches!(reason, ShutdownReason::Close | ShutdownReason::Quit) {
                 let others = cx.update(|_, cx| super::hub::others(workbench.entity_id(), cx)).unwrap_or_default();
                 for other in others {
                     let other = other.downgrade();

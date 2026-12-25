@@ -1,4 +1,4 @@
-# Linux build and test image for RSCode (port/tools/build/linux-build runs it on the Mac Studio, linux/arm64).
+# Linux build and test image for Bancada (port/tools/build/linux-build runs it on the Mac Studio, linux/arm64).
 # Packages: GPUI's Linux platform (wu script/linux: xkbcommon, wayland, x11/xcb, fontconfig, freetype, vulkan, alsa),
 # WebKitGTK 4.1 and libsecret for the webview and secrets, Xvfb, sway and grim (a headless Wayland session and its screenshots) and Mesa's Vulkan driver to run the app headless,
 # squashfs-tools, zsync and rpm for port/tools/linux/package-linux's AppImage and .rpm, jq for port/tools/build/fetch-builtin-extensions, ripgrep for the

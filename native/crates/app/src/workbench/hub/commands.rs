@@ -209,7 +209,7 @@ fn show(actions: Vec<MenuAction>, argument: Option<u64>, anchor: Bounds<Pixels>,
 /// The `+` of a project's tabs, or of the loose terminals.
 pub fn new_agent_menu(project: Option<ProjectId>, anchor: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
     let actions = match project {
-        Some(_) => vec![item("hub.newClaude", "Claude Code"), item("hub.newCodex", "Codex"), item("hub.newTerminal", "Terminal"), MenuAction::Separator, item("hub.openCode", "Código")],
+        Some(_) => vec![item("hub.newClaude", "Claude Code"), item("hub.newCodex", "Codex"), item("hub.newTerminal", "Terminal"), MenuAction::Separator, item("hub.toggleCode", "Código")],
         None => vec![item("hub.newLooseTerminal", "Terminal"), item("hub.newLooseClaude", "Claude Code"), item("hub.newLooseCodex", "Codex")],
     };
     show(actions, project.map(|project| project.0), anchor, window, cx);

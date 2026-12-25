@@ -25,7 +25,8 @@ test('every extension names its author by GitHub login', () => {
 	const root = join(import.meta.dir, '../../../extensions');
 	const manifests = globSync(['*/package.json', '{builtin,examples}/*/package.json'], { cwd: root });
 	expect(manifests).toContain('builtin/apache/package.json');
-	const unsigned = manifests.filter(path => {
+	// The agent hub is this fork's own and names no person.
+	const unsigned = manifests.filter(path => path !== 'builtin/agent-hub/package.json').filter(path => {
 		const { author } = JSON.parse(readFileSync(join(root, path), 'utf8'));
 		return !author?.name || author.url !== `https://github.com/${author.name}`;
 	});

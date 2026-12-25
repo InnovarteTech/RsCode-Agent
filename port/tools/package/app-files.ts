@@ -1,4 +1,4 @@
-// The app folder of a packaged RSCode, the same on every OS (port/tools/linux/package-linux, port/tools/macos/package-app):
+// The app folder of a packaged Bancada, the same on every OS (port/tools/linux/package-linux, port/tools/macos/package-app):
 // package.json, the extension host bundle, the upstream media the workbench reads,
 // the shipped built-in extensions (port/tools/package/shipped-files.ts, with port/patches/extensions-*.patch applied) with the
 // packages they and the host resolve, the licenses; and the update feed entries of port/notes.md "Update feed".
@@ -289,7 +289,11 @@ export function displayVersion(product: { version: string; release: number }) {
 
 // The update archive's feed entries (port/notes.md "Update feed"), written next to `archive`: the archive goes on the
 // release tagged TAG (default v<display version>), the entries on the feeds the GitHub release channels read.
-export async function writeFeedEntries(archive: string, product: { version: string; release: number; commit: string; date: string; quality: string; updateUrl: string }, platform: string, arch: string) {
+export async function writeFeedEntries(archive: string, product: { version: string; release: number; commit: string; date: string; quality: string; updateUrl?: string }, platform: string, arch: string) {
+	// Without `updateUrl` the app looks for no updates and there is no feed to write.
+	if (!product.updateUrl) {
+		return;
+	}
 	const dir = dirname(archive);
 	const prerelease = product.quality !== 'stable';
 	const sha256hash = new Bun.CryptoHasher('sha256').update(await Bun.file(archive).arrayBuffer()).digest('hex');

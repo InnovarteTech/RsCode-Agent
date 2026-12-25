@@ -199,6 +199,11 @@ impl Live {
                 self.enter(Status::Working, String::new(), now);
                 true
             }
+            // A turn the user stopped ends without a notification; the one of a turn that ended says so by itself.
+            (false, Status::Working) => {
+                self.enter(Status::Idle, String::new(), now);
+                true
+            }
             _ => false,
         }
     }
@@ -208,7 +213,15 @@ impl Live {
         let text = one_line(message);
         let asks = ["approval requested", "codex wants to", "question", "input requested"].iter().any(|start| text.to_lowercase().starts_with(start));
         match asks {
-            true => self.apply(Event::Attention(text), now),
+            true => {
+                let asked = |start: &str| text.get(..start.len()).filter(|begin| begin.eq_ignore_ascii_case(start)).map(|_| text[start.len()..].trim());
+                let text = match (asked("Approval requested:"), asked("Codex wants to edit")) {
+                    (Some(command), _) => format!("Quer rodar: {command}"),
+                    (_, Some(file)) => format!("Quer editar {file}"),
+                    _ => text,
+                };
+                self.apply(Event::Attention(text), now)
+            }
             false => self.apply(Event::TurnEnded(text), now),
         }
     }
@@ -391,11 +404,15 @@ mod tests {
         assert!(live.codex_title("⠋ api", 2));
         assert_eq!(live.status, Status::Working);
         live.codex_notification("Approval requested: npm test", 3);
-        assert_eq!(live.status, Status::NeedsYou);
+        assert_eq!((live.status, live.detail.as_str()), (Status::NeedsYou, "Quer rodar: npm test"));
         assert!(!live.codex_title("⠙ api", 4));
         assert!(live.codex_answered(5));
         live.codex_notification("Terminei a rota", 6);
         assert_eq!((live.status, live.detail.as_str()), (Status::Done, "Terminei a rota"));
+        assert!(!live.codex_title("api", 7));
+        live.codex_title("⠋ api", 8);
+        assert!(live.codex_title("api", 9));
+        assert_eq!(live.status, Status::Idle);
     }
 
     #[test]

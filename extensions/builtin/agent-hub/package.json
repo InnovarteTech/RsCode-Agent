@@ -216,7 +216,8 @@
 		],
 		"configurationDefaults": {
 			"workbench.colorTheme": "Agent Hub Dark",
-			"window.menuBarVisibility": "compact"
+			"window.menuBarVisibility": "compact",
+			"terminal.integrated.initialHint": false
 		}
 	}
 }

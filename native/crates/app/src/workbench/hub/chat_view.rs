@@ -102,6 +102,7 @@ pub fn chat(agent: AgentId, _: &mut Window, cx: &mut Context<Region>) -> AnyElem
     })
     .size_full();
     let send = composer.clone();
+    let ask = super::tools::ask_card(&entity, agent, true, cx);
     div()
         .size_full()
         .flex()
@@ -115,6 +116,7 @@ pub fn chat(agent: AgentId, _: &mut Window, cx: &mut Context<Region>) -> AnyElem
         .when(status == Status::Working, |chat| {
             chat.child(div().flex_none().w_full().flex().justify_center().px(px(24.)).child(div().w_full().max_w(px(WIDTH)).flex().items_center().gap(px(8.)).text_size(px(13.)).text_color(rgb(ui::DIM)).child(ui::state_mark(status, entity.read(cx).spin, cx)).child("Trabalhando")))
         })
+        .children(ask.map(|card| div().flex_none().w_full().flex().justify_center().px(px(24.)).pt(px(8.)).child(div().w_full().max_w(px(WIDTH)).child(card))))
         .child(
             div().flex_none().w_full().flex().justify_center().px(px(24.)).pt(px(8.)).pb(px(16.)).child(
                 div()

@@ -84,7 +84,7 @@ try {
 		`Recommends: ${recommends.join(', ')}`,
 		'Priority: optional',
 		`Architecture: ${debArch}`,
-		'Maintainer: RSCode <rokartur@users.noreply.github.com>',
+		'Maintainer: Bancada <noreply@example.invalid>',
 		'Homepage: https://github.com/rokartur/rscode',
 		`Installed-Size: ${installedSize}`,
 		'Description: Visual Studio Code, rebuilt in Rust',

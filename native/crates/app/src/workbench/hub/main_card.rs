@@ -290,7 +290,7 @@ pub fn agents(window: &mut Window, cx: &mut Context<Region>) -> AnyElement {
     };
     let beside = hub.project_in_front().and_then(|project| hub.split.get(&project)).copied().filter(|other| *other != front && !hub.in_code());
     let permission = |id: AgentId, cx: &mut Context<Region>| tools::ask_card(&entity, id, true, cx).map(|card| div().flex_none().w_full().px(px(10.)).pb(px(10.)).child(card));
-    let pane = |id: AgentId, window: &mut Window, cx: &mut Context<Region>| div().flex_1().min_w_0().h_full().flex().flex_col().child(div().flex_1().min_h_0().w_full().child(agent(&entity, id, window, cx))).children(permission(id, cx));
+    let pane = |id: AgentId, window: &mut Window, cx: &mut Context<Region>| div().flex_1().min_w_0().h_full().flex().flex_col().child(div().flex_1().min_h_0().w_full().child(agent(&entity, id, window, cx))).children(if entity.read(cx).chats.contains_key(&id) { None } else { permission(id, cx) });
     let first = pane(front, window, cx);
     let second = beside.map(|other| pane(other, window, cx).border_l_1().border_color(ui::line()));
     div().size_full().flex().child(first).children(second).into_any_element()

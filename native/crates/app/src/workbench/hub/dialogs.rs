@@ -159,6 +159,19 @@ pub fn confirm_remove_project(id: ProjectId, window: &mut Window, cx: &mut App) 
     confirm(format!("Tirar {name} da barra lateral?"), "Nada é apagado do disco. Os agentes abertos nele são encerrados.", "Tirar", window, cx, move |window, cx| super::remove_project(id, window, cx));
 }
 
+/// Asks before the window closes on agents in the middle of a turn: whether to leave. `None` with none.
+pub fn confirm_leave(window: &mut Window, cx: &mut App) -> Option<gpui::Task<bool>> {
+    let hub = hub(cx)?;
+    let working = hub.read(cx).count(orchestrator::Status::Working) + hub.read(cx).count(orchestrator::Status::NeedsYou);
+    let message = match working {
+        0 => return None,
+        1 => "1 agente está trabalhando. Sair mesmo assim?".to_owned(),
+        working => format!("{working} agentes estão trabalhando. Sair mesmo assim?"),
+    };
+    let answer = crate::dialog::show_message_box(window, crate::dialog::InTests::Confirm, PromptLevel::Warning, &message, Some("A tarefa é interrompida. As conversas voltam de onde pararam quando você abrir de novo."), &["Sair", "Cancelar"], None, cx);
+    Some(cx.background_executor().spawn(async move { matches!(answer.await, Ok((0, _))) }))
+}
+
 fn confirm(message: String, detail: &str, button: &str, window: &mut Window, cx: &mut App, then: impl FnOnce(&mut Window, &mut App) + 'static) {
     let answer = crate::dialog::show_message_box(window, crate::dialog::InTests::Confirm, PromptLevel::Warning, &message, Some(detail), &[button, "Cancelar"], None, cx);
     let handle = window.window_handle();

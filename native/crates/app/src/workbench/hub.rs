@@ -112,6 +112,8 @@ pub(super) struct Hub {
     folder: PathBuf,
     save: Option<Task<()>>,
     refreshing: bool,
+    /// The status each agent had when the user was last told of it (`announce`).
+    told: HashMap<AgentId, Status>,
     _refresh: Option<Task<()>>,
 }
 
@@ -212,7 +214,36 @@ fn changed(hub: &Entity<Hub>, cx: &mut App) {
             }
         }));
     });
+    announce(hub, cx);
     animate(hub, cx);
+}
+
+/// Tells the user through the system that an agent waits for them or has ended its turn, while they are in another app.
+/// A notification of an agent goes when it works again.
+fn announce(hub: &Entity<Hub>, cx: &mut App) {
+    let news: Vec<(AgentId, Option<(String, String)>)> = hub.update(cx, |hub, _| {
+        let now: HashMap<AgentId, Status> = hub.live.keys().copied().chain(hub.approvals.iter().map(|approval| approval.agent)).map(|agent| (agent, hub.status(agent))).collect();
+        let changed: Vec<(AgentId, Status)> = now.iter().filter(|(agent, status)| hub.told.get(agent) != Some(status)).map(|(agent, status)| (*agent, *status)).collect();
+        hub.told = now;
+        let text = |id: AgentId, status: Status| {
+            let (project, agent) = hub.model.agent(id)?;
+            let place = project.map_or(agent.kind.label(), |project| project.name.as_str());
+            match status {
+                Status::NeedsYou => Some((format!("{place} espera você"), hub.detail(id))),
+                Status::Done => Some((format!("{place}: {} terminou", hub.title(agent)), hub.detail(id))),
+                _ => None,
+            }
+        };
+        changed.into_iter().map(|(agent, status)| (agent, text(agent, status))).collect()
+    });
+    let away = cx.active_window().is_none();
+    for (agent, text) in news {
+        let tag = format!("hub-agent-{agent}");
+        match text.filter(|_| away) {
+            Some((title, body)) => cx.show_system_notification(gpui::SystemNotification { tag: tag.into(), title: title.into(), body: body.into(), actions: Vec::new() }),
+            None => cx.dismiss_system_notification(&tag).detach(),
+        }
+    }
 }
 
 /// Turns the marks of the agents that work, a step at a time and only while there are some and the window is in use: a
@@ -345,10 +376,19 @@ fn start(home: Entity<Workbench>, window: &mut Window, cx: &mut App) {
             folder,
             save: None,
             refreshing: false,
+            told: HashMap::new(),
             _refresh: None,
         }
     });
     cx.set_global(Global_(hub.clone()));
+    // A notification of an agent brings it to the front.
+    cx.on_system_notification_response(move |response, cx| {
+        let Some(agent) = response.tag.strip_prefix("hub-agent-").and_then(|id| id.parse().ok()).map(AgentId) else { return };
+        let _ = handle.update(cx, |_, window, cx| {
+            window.activate_window();
+            show_agent(agent, window, cx);
+        });
+    });
     cx.spawn(async move |cx| {
         while let Some(message) = futures::StreamExt::next(&mut inbound).await {
             if handle.update(cx, |_, window, cx| tools::receive(message, window, cx)).is_err() {
@@ -419,6 +459,8 @@ pub(super) fn window_state(role: Role, ui: UiState, home: Option<PathBuf>) -> Op
     let backups = home.as_deref().and_then(Path::parent).map(|backups| backups.join(WINDOW_ID));
     Some(WindowState { workspace: None, backup_path: backups, ui: Some(ui), ..WindowState::default() })
 }
+
+pub(super) use dialogs::confirm_leave;
 
 /// Runs `run` in every workbench of the hub's window that is out of sight, which a loop over the windows misses.
 pub(super) fn update_parked(cx: &mut App, run: impl Fn(&mut Workbench, &mut Window, &mut Context<Workbench>)) {
@@ -770,6 +812,11 @@ pub(super) fn terminal_output(terminal: u32, title: Option<&str>, notifications:
             hub.titles.insert(agent, title.to_owned());
             if kind == AgentKind::Codex {
                 redraw |= hub.live.entry(agent).or_default().codex_title(title, now());
+                // The rest of the title is the conversation's, which Codex makes from its first prompt.
+                let named = title.trim_start_matches(|c: char| ('\u{2800}'..='\u{28ff}').contains(&c)).trim();
+                if !named.is_empty() && !named.eq_ignore_ascii_case("codex") {
+                    hub.model.title_from_prompt(agent, named);
+                }
             }
         }
         if kind == AgentKind::Codex {
@@ -781,6 +828,7 @@ pub(super) fn terminal_output(terminal: u32, title: Option<&str>, notifications:
     });
     if redraw {
         hub.update(cx, |_, cx| cx.notify());
+        announce(&hub, cx);
         animate(&hub, cx);
     }
 }

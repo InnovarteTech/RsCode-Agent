@@ -82,7 +82,7 @@ try {
 		'pkgdesc = Visual Studio Code, rebuilt in Rust',
 		'url = https://github.com/rokartur/rscode',
 		`builddate = ${buildDate}`,
-		'packager = RSCode <rokartur@users.noreply.github.com>',
+		'packager = Bancada <noreply@example.invalid>',
 		`size = ${installedSize}`,
 		`arch = ${pacmanArch}`,
 		'license = Apache-2.0',
