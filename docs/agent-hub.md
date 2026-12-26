@@ -34,6 +34,12 @@ A finished Claude Code or Codex keeps its session id, and opening it again resum
 
 A saved terminal is a name and a command, kept by a project or by the hub for all of them (`orchestrator/src/model.rs::Saved`). The `+` menus and `hub.savedTerminals` open one as a plain terminal. A terminal that had a command and comes back after a restart gets it typed without Enter, since it may be one not to repeat.
 
+## The iPhone simulator
+
+`app/src/workbench/hub/simulator.rs` starts [serve-sim](https://github.com/EvanBacon/serve-sim) with `npx`, at the version `PACKAGE` pins, on a loopback port, and shows its page in a webview (`app/src/webview.rs::Webview::page`). serve-sim boots a simulator when none is on, streams the screen as H.264 and takes the touches through Apple's private frameworks, so an Xcode update can break it until a newer version is pinned. `macos-simulator.yml` opens the panel of a built app on a real simulator and keeps the screenshots: run it before changing the version.
+
+The panel closing drops `Simulator`, which ends the server's process group and the page; the simulator stays on for the agent. The panel is drawn by the workbench and is not a cached region, because a native view hides in a frame that does not draw it. The MCP tool `open_simulator` opens it and tells the agent the commands that tap, type and take screenshots of the same device.
+
 ## The MCP server
 
 Every agent the hub starts is connected to the MCP server named `editor`, on the same loopback server as the hooks. Arranging folders and projects, listing them and opening a file run at once. Starting, stopping, reading or writing to another agent, opening a terminal and removing a project ask the user first (`orchestrator/src/mcp.rs`, `needs_approval`).

@@ -129,6 +129,10 @@ fn carry_out(caller: AgentId, call: ToolCall, window: &mut Window, cx: &mut App)
             super::open_file(path, line, window, cx);
             Ok(format!("Aberto no editor: {shown}"))
         }
+        ToolCall::OpenSimulator => {
+            super::simulator::show(window, cx);
+            Ok(super::simulator::guide())
+        }
         ToolCall::StartAgent { project: reference, kind, prompt } => {
             let project = project(&reference, cx)?;
             let id = super::add_agent(Some(project), kind, prompt, window, cx).ok_or("O projeto não existe mais.")?;

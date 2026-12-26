@@ -1,0 +1,70 @@
+name: macOS Simulator Panel
+
+# Opens the iPhone simulator's panel of an app `macos-app.yml` built, on a real simulator, and keeps what the screen
+# showed. Nothing here judges the pictures: somebody looks at them.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Run id of the macOS App workflow whose app to open
+        type: string
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  panel:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - name: Get the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: |
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name rscode-agent-macos-arm64 --dir app
+          ditto -xk app/*.zip app
+      - name: Boot a simulator
+        run: |
+          device=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+      - name: Open the panel
+        run: |
+          mkdir -p shots project "$HOME/.rscode-agent/User/agent-hub"
+          echo '# Test' > project/README.md
+          jq -n --arg path "$PWD/project" '{items: [{project: {id: 1, name: "app", path: $path, color: 0, open_with: "terminal", mode: "agent", active: null, agents: [], saved: []}}], loose: [], saved: [], active: 1, sidebar_hidden: false, next_id: 2, next_color: 1}' > "$HOME/.rscode-agent/User/agent-hub/hub.json"
+          shot() { screencapture -x "shots/$1.png" || true; }
+          keys() { osascript -e "tell application \"System Events\" to keystroke \"$1\" using {control down, command down}"; }
+          "app/RSCode Agent.app/Contents/MacOS/rscode" --skip-welcome --disable-workspace-trust > shots/app.log 2>&1 &
+          sleep 15
+          osascript -e 'tell application "System Events" to set frontmost of (first process whose unix id is '$!') to true' || true
+          shot 1-start
+          keys u || true
+          sleep 5
+          shot 2-opening
+          log="$HOME/.rscode-agent/User/agent-hub/simulator.log"
+          for _ in $(seq 60); do grep -q 'Local:' "$log" 2>/dev/null && break; sleep 2; done
+          sleep 15
+          shot 3-panel
+          npx -y serve-sim@0.1.50 ax --refs > shots/ax.txt 2>&1 || true
+          npx -y serve-sim@0.1.50 screenshot shots/device.png || true
+          xcrun simctl openurl booted https://example.com || true
+          sleep 8
+          shot 4-after-command
+          keys e || true
+          sleep 6
+          shot 5-code
+          ps -Ao pid,rss,%cpu,command | grep -iE 'rscode|serve-sim|WebKit' | grep -v grep > shots/processes.txt || true
+          keys u || true
+          sleep 4
+          shot 6-closed
+          pgrep -fl serve-sim > shots/left.txt || true
+          cp "$log" shots/simulator.log || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: simulator-panel
+          path: shots

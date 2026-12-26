@@ -37,6 +37,7 @@ mod main_card;
 mod panel;
 mod region;
 mod sidebar;
+mod simulator;
 mod tools;
 mod ui;
 
@@ -91,6 +92,8 @@ pub(super) struct Hub {
     /// The agent beside the one in front.
     pub split: HashMap<ProjectId, AgentId>,
     pub dock_hidden: bool,
+    /// The panel of the iPhone simulator, while it is open.
+    simulator: Option<simulator::Simulator>,
     pub approvals: Vec<Approval>,
     pub changes: HashMap<ProjectId, Rc<Changes>>,
     pub listings: HashMap<PathBuf, Rc<Vec<Entry>>>,
@@ -345,6 +348,7 @@ fn start(home: Entity<Workbench>, window: &mut Window, cx: &mut App) {
     home.update(cx, |home, _| home.terminal_view.hub = true);
     let hub = cx.new(|cx| {
         cx.on_app_quit(|hub: &mut Hub, _| {
+            hub.simulator = None;
             let _ = store::save(&hub.folder.join("hub.json"), &hub.model);
             async {}
         })
@@ -358,6 +362,7 @@ fn start(home: Entity<Workbench>, window: &mut Window, cx: &mut App) {
             floating: None,
             split: HashMap::new(),
             dock_hidden: false,
+            simulator: None,
             approvals: Vec::new(),
             changes: HashMap::new(),
             listings: HashMap::new(),
@@ -432,7 +437,10 @@ fn start(home: Entity<Workbench>, window: &mut Window, cx: &mut App) {
 /// The hub's window closed: everything it held goes with it.
 pub(super) fn closed(cx: &mut App) {
     let Some(hub) = hub(cx) else { return };
-    let (path, model) = hub.read_with(cx, |hub, _| (hub.folder.join("hub.json"), hub.model.clone()));
+    let (path, model) = hub.update(cx, |hub, _| {
+        hub.simulator = None;
+        (hub.folder.join("hub.json"), hub.model.clone())
+    });
     if let Err(error) = store::save(&path, &model) {
         eprintln!("[hub] saving: {error}");
     }

@@ -15,7 +15,7 @@ use gpui::{App, Bounds, FocusHandle, Focusable, NativeView, Pixels, Window};
 pub use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, Bool, Imp, NSObject, NSObjectProtocol, ProtocolObject, Sel};
 use objc2::{AnyThread, ClassType, DefinedClass, MainThreadMarker, MainThreadOnly, Message, define_class, msg_send, sel};
-use objc2_app_kit::{NSView, NSWindow};
+use objc2_app_kit::{NSAppearance, NSAppearanceCustomization, NSAppearanceNameDarkAqua, NSView, NSWindow};
 use objc2_foundation::{NSData, NSDictionary, NSError, NSHTTPURLResponse, NSObjectNSKeyValueCoding, NSOperationQueue, NSPoint, NSRect, NSSize, NSString, NSURLResponse, NSURLSession, NSURLSessionConfiguration};
 use objc2_web_kit::{WKContentRuleList, WKContentRuleListStore, WKScriptMessage, WKScriptMessageHandler, WKURLSchemeHandler, WKURLSchemeTask, WKUserContentController, WKUserScript, WKUserScriptInjectionTime, WKWebView, WKWebViewConfiguration};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -70,6 +70,13 @@ impl Native {
                 Native { view, element: None, window: None }
             }
         }
+    }
+
+    /// The page's `prefers-color-scheme` is the view's appearance, which follows the system's otherwise.
+    pub(super) fn set_dark(&self) {
+        // SAFETY: an AppKit constant that lives as long as the program.
+        let dark = NSAppearance::appearanceNamed(unsafe { NSAppearanceNameDarkAqua });
+        self.view.setAppearance(dark.as_deref());
     }
 
     /// The element that shows the view, for a webview made by `element`.

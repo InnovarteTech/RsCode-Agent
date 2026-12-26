@@ -118,6 +118,8 @@ async function prepare() {
 		// that records from the extension host (speech to text) gets silence.
 		NSMicrophoneUsageDescription: `${product.nameLong} needs access to the microphone.`,
 		NSCameraUsageDescription: `${product.nameLong} needs access to the camera.`,
+		// The simulator's panel is a page on http://localhost, which App Transport Security refuses without it.
+		NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
 		NSSupportsAutomaticGraphicsSwitching: true,
 		NSPrincipalClass: 'NSApplication',
 		NSHumanReadableCopyright: 'Copyright (C) RSCode Agent and RSCode contributors and Microsoft Corporation. Apache License 2.0, portions MIT License.',

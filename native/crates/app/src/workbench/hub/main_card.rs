@@ -124,6 +124,8 @@ pub fn title_bar(window: &mut Window, cx: &mut Context<Region>) -> AnyElement {
                     cx,
                 ).tooltip(ui::tip("Agente ao lado do código")))
         });
+    // Apple's simulator is on the Mac alone; the command tells so elsewhere.
+    let right = right.when(cfg!(target_os = "macos"), |right| right.child(ui::icon_button("hub-simulator", "device-mobile", super::simulator::toggle, cx).tooltip(ui::tip(format!("Simulador do iPhone  {}", ui::keys("U"))))));
     let press = hub.press.clone();
     let controls = (cfg!(windows) || title_bar_style::draws_window_frame(window)) && !full_screen;
     let controls = controls.then(|| home.update(cx, |home, cx| home.window_controls(rgb(ui::TEXT), Some(rgb(ui::FRAME)), window, cx)));

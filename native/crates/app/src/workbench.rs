@@ -816,13 +816,14 @@ impl Render for Workbench {
             Some(_) => Some(div().w_full().h(px(hub::TITLE_HEIGHT)).flex_none().bg(gpui::rgb(0x1f1f1f)).child(hub::region(hub::Kind::TitleBar, cx)).into_any_element()),
             None => self.shows_custom_title_bar(window).then(|| self.part_view(part_view::CachedPart::TitleBar, cx).into_any_element()),
         };
-        let (strip, dock) = hub_sides.unwrap_or_default();
-        let middle = self.middle_section(gpui::size(viewport.width - px(strip + dock), viewport.height), window, cx);
+        let (strip, dock, phone) = hub_sides.unwrap_or_default();
+        let middle = self.middle_section(gpui::size(viewport.width - px(strip + dock + phone), viewport.height), window, cx);
         let middle = match hub_sides {
             Some(_) => {
                 let strip = div().w(px(strip)).h_full().flex_none().child(hub::region(hub::Kind::Strip, cx));
                 let dock = (dock > 0.).then(|| self.hub_dock(dock, cx));
-                div().flex_1().min_h_0().w_full().flex().child(strip).child(middle.flex_1().min_w_0()).children(dock)
+                let phone = (phone > 0.).then(|| self.hub_simulator(phone - 8., cx)).flatten().map(|panel| div().h_full().flex_none().p(px(4.)).child(panel));
+                div().flex_1().min_h_0().w_full().flex().child(strip).child(middle.flex_1().min_w_0()).children(dock).children(phone)
             }
             None => middle,
         };

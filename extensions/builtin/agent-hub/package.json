@@ -30,6 +30,11 @@
 				"category": "Agentes"
 			},
 			{
+				"command": "hub.toggleSimulator",
+				"title": "Mostrar ou Fechar o Simulador do iPhone",
+				"category": "Agentes"
+			},
+			{
 				"command": "hub.showBoard",
 				"title": "Mostrar Todos os Agentes",
 				"category": "Agentes"
@@ -180,6 +185,11 @@
 				"command": "hub.newCodex",
 				"mac": "ctrl+cmd+x",
 				"key": "ctrl+alt+x"
+			},
+			{
+				"command": "hub.toggleSimulator",
+				"key": "ctrl+alt+u",
+				"mac": "ctrl+cmd+u"
 			},
 			{
 				"command": "hub.split",

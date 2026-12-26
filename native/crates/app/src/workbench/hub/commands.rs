@@ -22,6 +22,7 @@ const COMMANDS: &[(&str, Action)] = &[
     ("hub.showBoard", |_, window, cx| super::show_board(window, cx)),
     ("hub.toggleTerminal", |_, window, cx| super::toggle_floating(window, cx)),
     ("hub.split", |_, window, cx| super::split(window, cx)),
+    ("hub.toggleSimulator", |_, window, cx| super::simulator::toggle(window, cx)),
     ("hub.nextAgent", |_, window, cx| super::cycle(1, window, cx)),
     ("hub.previousAgent", |_, window, cx| super::cycle(-1, window, cx)),
     ("hub.toggleChat", |_, window, cx| {

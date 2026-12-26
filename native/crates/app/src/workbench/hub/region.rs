@@ -4,7 +4,7 @@
 use gpui::prelude::*;
 use gpui::{AnyElement, AnyView, App, Context, Entity, StyleRefinement, Subscription, Window, div, px, rgb};
 
-use super::{Role, Screen, hub, ui};
+use super::{Role, Screen, hub, simulator, ui};
 use crate::workbench::Workbench;
 use crate::workbench::title_bar_style;
 
@@ -85,7 +85,7 @@ pub fn spin(hub: &Entity<super::Hub>, cx: &mut App) {
     }
 }
 
-fn card(content: AnyElement, background: gpui::Rgba) -> gpui::Div {
+pub(super) fn card(content: AnyElement, background: gpui::Rgba) -> gpui::Div {
     div().size_full().rounded(px(12.)).overflow_hidden().bg(background).border_1().border_color(ui::veil(0x10)).child(content)
 }
 
@@ -100,7 +100,8 @@ impl Workbench {
         let main = match screen {
             Screen::Board => div().size_full().child(region(Kind::Board, cx)),
             _ => {
-                let panel = matches!(screen, Screen::Project(_)) && width - left >= PANEL_FROM - SIDEBAR_WIDTH;
+                let beside = if hub.read(cx).simulator.is_some() { simulator::WIDTH } else { 0. };
+                let panel = matches!(screen, Screen::Project(_)) && width - left - beside >= PANEL_FROM - SIDEBAR_WIDTH;
                 div()
                     .size_full()
                     .flex()
@@ -131,7 +132,8 @@ impl Workbench {
                     .w_full()
                     .flex()
                     .child(div().w(px(left)).flex_none().h_full().child(region(if hidden { Kind::Strip } else { Kind::Sidebar }, cx)))
-                    .child(div().flex_1().min_w_0().h_full().pr(px(8.)).child(card(main.into_any_element(), background))),
+                    .child(div().flex_1().min_w_0().h_full().pr(px(8.)).child(card(main.into_any_element(), background)))
+                    .children(self.hub_simulator(simulator::WIDTH, cx).map(|panel| div().h_full().flex_none().pr(px(8.)).child(panel))),
             )
             .child(div().w_full().h(px(BOTTOM_HEIGHT)).flex_none().child(region(Kind::Bottom, cx)))
             .children(self.hub_overlays(floating, asks, cx))
@@ -187,13 +189,15 @@ impl Workbench {
             .into_any_element()
     }
 
-    /// The room the hub's strip and dock take beside this workbench, when it is a project's in the hub's window.
-    pub(in crate::workbench) fn hub_sides(&self, window: &Window, cx: &gpui::App) -> Option<(f32, f32)> {
+    /// The room the hub's strip, dock and simulator take beside this workbench, when it is a project's in the hub's window.
+    pub(in crate::workbench) fn hub_sides(&self, window: &Window, cx: &gpui::App) -> Option<(f32, f32, f32)> {
         let hub = hub(cx).filter(|_| self.hub_role == Role::Project)?;
         let hub = hub.read(cx);
         let room = f32::from(window.viewport_size().width) - STRIP_WIDTH;
-        let dock = if hub.dock_hidden || hub.front().is_none() || room < 760. { 0. } else { DOCK_WIDTH.min(room * 0.4).round() };
-        Some((STRIP_WIDTH, dock))
+        let phone = if hub.simulator.is_some() { simulator::WIDTH + 8. } else { 0. };
+        // The editor keeps its room: a narrow window shows the simulator in place of the agent.
+        let dock = if hub.dock_hidden || hub.front().is_none() || room - phone < if phone > 0. { 1000. } else { 760. } { 0. } else { DOCK_WIDTH.min(room * 0.4).round() };
+        Some((STRIP_WIDTH, dock, phone))
     }
 
     pub(in crate::workbench) fn hub_dock(&self, width: f32, cx: &mut Context<Self>) -> AnyElement {

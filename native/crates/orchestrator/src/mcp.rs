@@ -11,7 +11,7 @@ use crate::model::{AgentId, AgentKind, Hub, ItemId, OpenWith, Place, ProjectId, 
 use crate::status::{Live, Status};
 
 const VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
-const INSTRUCTIONS: &str = "Este servidor é o editor em que você está rodando. Use-o para organizar a barra lateral do usuário (pastas, subpastas e projetos), abrir arquivos no editor e trabalhar com outros agentes. Pastas são só organização: um projeto aponta para qualquer diretório do disco. Comece por list_projects. Ações que iniciam, param, leem ou digitam em agentes e terminais pedem a confirmação do usuário na tela.";
+const INSTRUCTIONS: &str = "Este servidor é o editor em que você está rodando. Use-o para organizar a barra lateral do usuário (pastas, subpastas e projetos), abrir arquivos no editor e trabalhar com outros agentes. Pastas são só organização: um projeto aponta para qualquer diretório do disco. Comece por list_projects. Ao rodar ou conferir um app de iPhone, chame open_simulator. Ações que iniciam, param, leem ou digitam em agentes e terminais pedem a confirmação do usuário na tela.";
 
 #[derive(Clone, PartialEq, Debug)]
 pub enum ToolCall {
@@ -27,13 +27,14 @@ pub enum ToolCall {
     ReadAgent { agent: AgentId },
     SendToAgent { agent: AgentId, text: String },
     OpenTerminal { project: Option<String>, command: Option<String> },
+    OpenSimulator,
 }
 
 impl ToolCall {
     pub fn needs_approval(&self) -> bool {
         use ToolCall::*;
         match self {
-            ListProjects | CreateFolder { .. } | RenameFolder { .. } | AddProject { .. } | UpdateProject { .. } | OpenFile { .. } => false,
+            ListProjects | CreateFolder { .. } | RenameFolder { .. } | AddProject { .. } | UpdateProject { .. } | OpenFile { .. } | OpenSimulator => false,
             RemoveProject { .. } | StartAgent { .. } | StopAgent { .. } | ReadAgent { .. } | SendToAgent { .. } | OpenTerminal { .. } => true,
         }
     }
@@ -81,6 +82,7 @@ fn tools() -> Value {
         tool("add_project", "Põe um diretório que já existe no disco como projeto na barra lateral.", json!({ "path": text("Diretório absoluto; ~ é aceito."), "folder": folder(), "name": text("Nome mostrado; sem ele, o do diretório."), "open_with": open_with() }), &["path"], false),
         tool("update_project", "Renomeia um projeto, muda de pasta ou escolhe o que abre ao clicar nele.", json!({ "project": project(), "name": text("O novo nome mostrado."), "folder": folder(), "open_with": open_with() }), &["project"], false),
         tool("open_file", "Abre um arquivo no editor do usuário.", json!({ "path": text("Caminho absoluto do arquivo."), "line": { "type": "integer", "minimum": 1 } }), &["path"], false),
+        tool("open_simulator", "Mostra ao usuário o simulador do iPhone num painel ao lado, no Mac, e diz como tocar, digitar e fotografar a tela dele pelo terminal. Use ao rodar ou conferir um app de iPhone.", json!({}), &[], false),
         tool("remove_project", "Tira um projeto da barra lateral, sem apagar nada do disco. O usuário confirma.", json!({ "project": project() }), &["project"], false),
         tool("start_agent", "Inicia outro agente em um projeto, com uma tarefa opcional. O usuário confirma.", json!({ "project": project(), "kind": { "type": "string", "enum": ["claude", "codex"] }, "prompt": text("A tarefa, completa: o novo agente não vê esta conversa.") }), &["project", "kind"], false),
         tool("stop_agent", "Encerra um agente. O usuário confirma.", json!({ "agent": agent() }), &["agent"], false),
@@ -148,6 +150,7 @@ pub fn parse_call(name: &str, arguments: &Value, home: Option<&Path>) -> Result<
             };
             ToolCall::StartAgent { project: text("project")?, kind, prompt: optional("prompt") }
         }
+        "open_simulator" => ToolCall::OpenSimulator,
         "stop_agent" => ToolCall::StopAgent { agent: agent()? },
         "read_agent" => ToolCall::ReadAgent { agent: agent()? },
         "send_to_agent" => ToolCall::SendToAgent { agent: agent()?, text: text("text")? },

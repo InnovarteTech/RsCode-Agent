@@ -8,6 +8,7 @@ O RSCode Agent é um fork do [RSCode](https://github.com/rokartur/rscode) (o VS 
 - Clicar num projeto abre o agente dele. O botão direito tem **Ao Clicar, Abrir** (Claude Code, Codex, Terminal ou Onde parei), renomear, mover e trocar a cor.
 - Claude Code e Codex precisam estar instalados e com login feito no seu computador. O RSCode Agent roda os programas de verdade, no terminal, com a sua conta.
 - Um terminal que você abre sempre (o banco, um servidor) pode ficar salvo: **+ → Salvar Terminal…**, com um nome e o comando. Ele aparece no **+** do projeto ou de todos. O comando fica gravado em texto, então não ponha senhas nele. Quando o app reabre, o comando volta digitado e só roda quando você aperta Enter.
+- No Mac, o ícone do celular no alto à direita abre o **simulador do iPhone** ao lado do agente ou do código. Dá para tocar, arrastar e digitar nele com o mouse e o teclado. Precisa do Xcode com um simulador de iPhone baixado, de um Mac com Apple Silicon e do Node.js 20 ou mais novo; na primeira vez ele baixa o [serve-sim](https://github.com/EvanBacon/serve-sim) e pode levar alguns minutos. O Claude abre o painel sozinho quando você pede para rodar ou conferir um app de iPhone. Fechar o painel para a transmissão e deixa o simulador ligado.
 - Você também pode pedir ao Claude: "crie a pasta Clientes/Loja e ponha nela a API e o Front". Ele já vem ligado ao editor. Organizar é direto. Iniciar, ler, escrever ou parar outro agente, abrir terminal e tirar projeto pedem a sua confirmação.
 
 ## Atalhos
@@ -23,6 +24,7 @@ O RSCode Agent é um fork do [RSCode](https://github.com/rokartur/rscode) (o VS 
 | Terminais salvos | ⌃⌘K | Ctrl+Alt+K |
 | Novo terminal do projeto | ⌘T | Ctrl+Shift+T |
 | Chat ou terminal | ⌃⌘J | Ctrl+Alt+J |
+| Simulador do iPhone | ⌃⌘U | |
 | Dividir | ⌃⌘S | Ctrl+Alt+S |
 | Trocar de aba, encerrar a aba | ⌃Tab, ⌘W | Ctrl+Tab, Ctrl+Shift+W |
 
@@ -36,6 +38,6 @@ No próprio Mac: siga a seção Build do [README.md](README.md) e depois rode `p
 
 ## Trocar o nome
 
-O nome, os identificadores e o endereço de atualização ficam em `port/product.json`, e o ícone em `port/AppIcon.icon`, `port/AppIcon.png` e `port/AppIcon.ico`. Hoje o RSCode Agent não se atualiza sozinha: as versões do RSCode substituiriam a sua.
+O nome, os identificadores e o endereço de atualização ficam em `port/product.json`, e o ícone em `port/AppIcon.icon`, `port/AppIcon.png` e `port/AppIcon.ico`. Hoje o RSCode Agent não se atualiza sozinho: as versões do RSCode substituiriam a sua.
 
 Como funciona por dentro: [docs/agent-hub.md](docs/agent-hub.md).
