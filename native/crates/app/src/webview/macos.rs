@@ -79,6 +79,17 @@ impl Native {
         self.view.setAppearance(dark.as_deref());
     }
 
+    /// Adds `css` to every page the view loads. The first load waits for the content rules (`web_view`), so it has it too.
+    pub(super) fn add_style(&self, css: &str) {
+        let source = format!("document.documentElement.appendChild(Object.assign(document.createElement('style'), {{ textContent: {} }}))", serde_json::json!(css));
+        let mtm = self.view.mtm();
+        // SAFETY: main thread, as `mtm` proves; the configuration's controller is the view's own and retains the script.
+        unsafe {
+            let script = WKUserScript::initWithSource_injectionTime_forMainFrameOnly(WKUserScript::alloc(mtm), &NSString::from_str(&source), WKUserScriptInjectionTime::AtDocumentEnd, true);
+            self.view.configuration().userContentController().addUserScript(&script);
+        }
+    }
+
     /// The element that shows the view, for a webview made by `element`.
     pub(super) fn native_element(&self) -> Option<NativeView> {
         self.element.clone()

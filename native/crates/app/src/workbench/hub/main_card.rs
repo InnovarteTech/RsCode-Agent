@@ -129,7 +129,7 @@ pub fn title_bar(window: &mut Window, cx: &mut Context<Region>) -> AnyElement {
     let press = hub.press.clone();
     let controls = (cfg!(windows) || title_bar_style::draws_window_frame(window)) && !full_screen;
     let controls = controls.then(|| home.update(cx, |home, cx| home.window_controls(rgb(ui::TEXT), Some(rgb(ui::FRAME)), window, cx)));
-    let bar = div().size_full().flex().items_center().text_color(rgb(ui::TEXT)).child(left).child(middle).child(right.children(controls).when(!code, |right| right.pr_0()));
+    let bar = div().size_full().flex().items_center().text_color(rgb(ui::TEXT)).child(left).child(middle).child(right.children(controls).when(!code && !cfg!(target_os = "macos"), |right| right.pr_0()));
     match full_screen {
         true => bar.into_any_element(),
         false => title_bar_style::drag_region(bar, &press).into_any_element(),

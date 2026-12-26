@@ -26,6 +26,8 @@ const POLL: Duration = Duration::from_millis(250);
 const WATCH: Duration = Duration::from_secs(2);
 
 pub const WIDTH: f32 = 380.;
+/// The page's name lies over the device's in a panel this narrow, and the panel has its own title.
+const STYLE: &str = "[aria-label='Open devices sidebar'] + * { display: none !important }";
 
 enum State {
     Starting,
@@ -94,6 +96,11 @@ fn node_version(text: &str) -> Option<u32> {
     text.trim().strip_prefix('v')?.split('.').next()?.parse().ok()
 }
 
+/// A virtual Mac has no H.264 encoder: the page would show a first picture and wait for the rest forever.
+fn virtual_machine() -> bool {
+    cfg!(target_os = "macos") && Command::new("/usr/sbin/sysctl").args(["-n", "kern.hv_vmm_present"]).output().is_ok_and(|output| output.stdout.trim_ascii() == b"1")
+}
+
 /// Checks what the simulator needs, then starts the server. Blocks: `simctl` alone can take seconds.
 fn launch(folder: &Path) -> Result<(Process, u16), String> {
     const NO_XCODE: &str = "Instale o Xcode pela App Store e abra-o uma vez, para ele baixar o simulador do iPhone.";
@@ -119,6 +126,9 @@ fn launch(folder: &Path) -> Result<(Process, u16), String> {
     let output = File::create(&log).map_err(failed)?;
     let mut command = Command::new("npx");
     command.args(["--yes", PACKAGE, "--port", &port.to_string(), "--panes", "none", "--fit"]).current_dir(folder);
+    if virtual_machine() {
+        command.args(["--codec", "mjpeg"]);
+    }
     command.stdin(Stdio::null()).stdout(output.try_clone().map_err(failed)?).stderr(output);
     #[cfg(unix)]
     std::os::unix::process::CommandExt::process_group(&mut command, 0);
@@ -176,7 +186,7 @@ fn restart(window: &mut Window, cx: &mut App) {
             if TcpStream::connect_timeout(&address, POLL).is_ok() {
                 answers = true;
                 let _ = cx.update(|window, cx| {
-                    let page = webview::supported().then(|| Webview::page(window, cx, "hub-simulator", &format!("http://localhost:{port}/")));
+                    let page = webview::supported().then(|| Webview::page(window, cx, "hub-simulator", &format!("http://localhost:{port}/"), STYLE));
                     let state = page.map_or_else(|| State::Failed("Este sistema não mostra páginas dentro do app.".to_owned()), State::Running);
                     edit(cx, |hub| hub.simulator.as_mut().map(|simulator| simulator.state = state));
                     window.refresh();

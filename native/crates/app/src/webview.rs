@@ -154,17 +154,20 @@ impl Webview {
     }
 
     /// A webview of a page the app itself serves on loopback, without the host page: it is made as `new_element` makes
-    /// one, prefers a dark page as the app's own window does and gets no message, and `HTTP_LOOPBACK_ONLY_RULES` keep it to this computer.
-    pub fn page(window: &mut gpui::Window, cx: &mut gpui::App, id: &str, url: &str) -> Self {
+    /// one, prefers a dark page as the app's own window does, has `css` added on macOS and gets no message, and `HTTP_LOOPBACK_ONLY_RULES` keep it to this computer.
+    pub fn page(window: &mut gpui::Window, cx: &mut gpui::App, id: &str, url: &str, css: &str) -> Self {
         let (events, _) = futures::channel::mpsc::unbounded();
         let resources = Rc::new(Resources { id: id.to_string(), pre_dir: PathBuf::new(), roots: RefCell::default(), events });
         #[cfg(target_os = "macos")]
         let native = Native::element(window, cx, resources.clone(), url.to_owned());
         #[cfg(target_os = "macos")]
-        native.set_dark();
+        {
+            native.set_dark();
+            native.add_style(css);
+        }
         #[cfg(not(target_os = "macos"))]
         let native = {
-            let _ = cx;
+            let _ = (cx, css);
             Native::new(window, resources.clone(), url.to_owned())
         };
         Webview { native, resources, pending: Some(Vec::new()) }
