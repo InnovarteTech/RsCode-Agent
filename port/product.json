@@ -1,12 +1,12 @@
 {
-	"nameShort": "Bancada",
-	"nameLong": "Bancada",
-	"applicationName": "bancada",
-	"dataFolderName": ".bancada",
-	"darwinBundleIdentifier": "app.bancada.editor",
-	"linuxDesktopName": "app.bancada.editor",
-	"linuxIconName": "bancada",
-	"urlProtocol": "bancada",
+	"nameShort": "RSCode Agent",
+	"nameLong": "RSCode Agent",
+	"applicationName": "rscode-agent",
+	"dataFolderName": ".rscode-agent",
+	"darwinBundleIdentifier": "com.innovartetech.rscode-agent",
+	"linuxDesktopName": "com.innovartetech.rscode-agent",
+	"linuxIconName": "rscode-agent",
+	"urlProtocol": "rscode-agent",
 	"release": 1,
 	"extensionEnabledApiProposals": {
 		"mrleemurray.theme-2026": [

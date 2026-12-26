@@ -44,7 +44,7 @@ try {
  IgnorableNamespaces="uap uap5 rescap">
   <Identity Name="" Publisher="" Version="$storeVersion" ProcessorArchitecture="$Arch"/>
   <Properties>
-    <DisplayName>Bancada</DisplayName>
+    <DisplayName>RSCode Agent</DisplayName>
     <PublisherDisplayName/>
     <Logo>StoreAssets\logo50.png</Logo>
   </Properties>
@@ -53,8 +53,8 @@ try {
   </Dependencies>
   <Resources><Resource Language="en-US"/></Resources>
   <Applications>
-    <Application Id="Bancada" Executable="rscode.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Bancada" Description="Code editor" BackgroundColor="transparent"
+    <Application Id="RSCodeAgent" Executable="rscode.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="RSCode Agent" Description="Code editor" BackgroundColor="transparent"
         Square44x44Logo="StoreAssets\logo44.png" Square150x150Logo="StoreAssets\logo150.png"/>
       <Extensions>
         <uap5:Extension Category="windows.appExecutionAlias">
@@ -70,7 +70,7 @@ $manifest.Package.Identity.SetAttribute('Name', $env:STORE_IDENTITY_NAME)
 $manifest.Package.Identity.SetAttribute('Publisher', $env:STORE_PUBLISHER)
 $manifest.Package.Properties.PublisherDisplayName = $env:STORE_PUBLISHER_DISPLAY_NAME
 $manifest.Save("$dir/AppxManifest.xml")
-$file = "Bancada-$Version-$Arch.msix"
+$file = "RSCode-Agent-$Version-$Arch.msix"
 & $makeappx.FullName pack /d $dir /p $file /o
 if ($LASTEXITCODE) { throw 'MakeAppx pack failed' }
 $check = "$dir-check"

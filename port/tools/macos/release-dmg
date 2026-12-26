@@ -19,14 +19,14 @@ cleanup() {
 trap cleanup EXIT
 
 ditto -x -k "$zip" "$work"
-uvx --from dmgbuild==1.6.7 dmgbuild -s port/tools/macos/dmg.py -D "app=$work/Bancada.app" Bancada "$work/Bancada.dmg"
-hdiutil verify -quiet "$work/Bancada.dmg"
+uvx --from dmgbuild==1.6.7 dmgbuild -s port/tools/macos/dmg.py -D "app=$work/RSCode Agent.app" "RSCode Agent" "$work/RSCode-Agent.dmg"
+hdiutil verify -quiet "$work/RSCode-Agent.dmg"
 mkdir "$work/volume"
-hdiutil attach -quiet -readonly -nobrowse -mountpoint "$work/volume" "$work/Bancada.dmg"
+hdiutil attach -quiet -readonly -nobrowse -mountpoint "$work/volume" "$work/RSCode-Agent.dmg"
 mounted=true
-codesign --verify --deep --strict "$work/volume/Bancada.app"
-xcrun stapler validate "$work/volume/Bancada.app"
+codesign --verify --deep --strict "$work/volume/RSCode Agent.app"
+xcrun stapler validate "$work/volume/RSCode Agent.app"
 [[ $(readlink "$work/volume/Applications") == /Applications ]]
 hdiutil detach -quiet "$work/volume"
 mounted=false
-mv "$work/Bancada.dmg" "${zip%.zip}.dmg"
+mv "$work/RSCode-Agent.dmg" "${zip%.zip}.dmg"

@@ -24,7 +24,7 @@
 
 ## About this fork
 
-Bancada (a provisional name, set in `port/product.json`) is a fork of [RSCode](https://github.com/rokartur/rscode), VS Code 1.151.0 rebuilt in Rust, with an agent hub: projects in nested folders, Claude Code, Codex and terminals inside each project, and the whole editor one key away. [docs/agent-hub.md](docs/agent-hub.md) says how it works. Everything below is RSCode's own README: its downloads, benchmarks and coverage are RSCode's.
+RSCode Agent (the name is set in `port/product.json`) is a fork of [RSCode](https://github.com/rokartur/rscode), VS Code 1.151.0 rebuilt in Rust, with an agent hub: projects in nested folders, Claude Code, Codex and terminals inside each project, and the whole editor one key away. [docs/agent-hub.md](docs/agent-hub.md) says how it works. Everything below is RSCode's own README: its downloads, benchmarks and coverage are RSCode's.
 
 ## Benchmark
 

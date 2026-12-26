@@ -1,4 +1,4 @@
-// The app folder of a packaged Bancada, the same on every OS (port/tools/linux/package-linux, port/tools/macos/package-app):
+// The app folder of a packaged RSCode Agent, the same on every OS (port/tools/linux/package-linux, port/tools/macos/package-app):
 // package.json, the extension host bundle, the upstream media the workbench reads,
 // the shipped built-in extensions (port/tools/package/shipped-files.ts, with port/patches/extensions-*.patch applied) with the
 // packages they and the host resolve, the licenses; and the update feed entries of port/notes.md "Update feed".

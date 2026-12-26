@@ -17,11 +17,11 @@ for attempt in {1..20}; do
   sleep 0.5
   colors=$(import -window "$window" -depth 8 png:- | identify -format '%k' -)
   if (( colors > 256 )); then
-    echo "Bancada window has $colors colors after resize"
+    echo "RSCode Agent window has $colors colors after resize"
     xdotool key alt+F4
     wait "$app"
     exit 0
   fi
 done
-echo "Bancada window has only $colors colors after resize" >&2
+echo "RSCode Agent window has only $colors colors after resize" >&2
 exit 1

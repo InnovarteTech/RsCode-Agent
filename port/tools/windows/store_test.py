@@ -14,7 +14,7 @@ class StoreTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.folder = Path(temp.name)
         self.env = dict(RELEASE_TAG="v1.2.3.4", STORE_PRODUCT_ID="9ABCDEF12345", STORE_IDENTITY_NAME="Test")
-        self.names = ["Bancada-1.2.3.4-x64.msix", "Bancada-1.2.3.4-arm64.msix"]
+        self.names = ["RSCode-Agent-1.2.3.4-x64.msix", "RSCode-Agent-1.2.3.4-arm64.msix"]
         for name in self.names:
             (self.folder / name).write_bytes(b"test")
         self.app = dict(id=self.env["STORE_PRODUCT_ID"], packageIdentityName="Test",

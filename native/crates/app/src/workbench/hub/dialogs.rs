@@ -1,7 +1,7 @@
 //! The hub's questions: a name in the quick input, a project in a list, a directory in the system's dialog.
 
 use gpui::{App, PromptLevel, Window};
-use orchestrator::{AgentId, FolderId, ItemId, Place, ProjectId, Row, Status};
+use orchestrator::{AgentId, FolderId, ItemId, Place, ProjectId, Row, SavedId, Status};
 use serde_json::Value;
 
 use super::{Mode, edit, hub, ui};
@@ -100,6 +100,52 @@ pub fn rename_project(id: ProjectId, window: &mut Window, cx: &mut App) {
 pub fn rename_agent(id: AgentId, window: &mut Window, cx: &mut App) {
     let name = super::sidebar::agent_title(id, cx);
     ask("Renomear Agente", "Nome do agente", name, window, cx, move |name, _, cx| { edit(cx, |hub| hub.model.rename_agent(id, &name)); });
+}
+
+/// The saved terminals of a project and of all of them, to open one, save a new one or forget one.
+pub fn saved_terminals(project: Option<ProjectId>, window: &mut Window, cx: &mut App) {
+    let (ids, mut items) = saved_items(project, cx);
+    items.push(Item { label: "Salvar Novo Terminal…".to_owned(), icon: Some("add".to_owned()), ..Item::default() });
+    if !ids.is_empty() {
+        items.push(Item { label: "Esquecer um Terminal Salvo…".to_owned(), icon: Some("trash".to_owned()), ..Item::default() });
+    }
+    pick("Terminais salvos", items, window, cx, move |index, window, cx| match ids.get(index) {
+        Some(id) => super::open_saved(project, *id, window, cx),
+        None if index == ids.len() => save_terminal(project, window, cx),
+        None => {
+            let (ids, items) = saved_items(project, cx);
+            pick("Qual terminal esquecer?", items, window, cx, move |index, _, cx| {
+                if let Some(id) = ids.get(index) {
+                    edit(cx, |hub| hub.model.forget_saved(*id));
+                }
+            });
+        }
+    });
+}
+
+fn saved_items(project: Option<ProjectId>, cx: &App) -> (Vec<SavedId>, Vec<Item>) {
+    let Some(hub) = hub(cx) else { return Default::default() };
+    let saved = hub.read(cx).model.saved_for(project).into_iter().map(|(project, saved)| {
+        let detail = if project.is_none() { Some("Em todos os projetos".to_owned()) } else { None };
+        (saved.id, Item { label: saved.name.clone(), description: Some(saved.command.clone()), detail, icon: Some("terminal".to_owned()), ..Item::default() })
+    });
+    saved.unzip()
+}
+
+/// Asks for a name, a command and, from a project, where it shows; saves the terminal and opens it.
+pub fn save_terminal(project: Option<ProjectId>, window: &mut Window, cx: &mut App) {
+    ask("Salvar Terminal", "Nome, como Banco de Dados", String::new(), window, cx, move |name, window, cx| {
+        ask("Comando do Terminal", "Como ssh loja ou psql loja. Fica salvo em texto: não ponha senhas", String::new(), window, cx, move |command, window, cx| {
+            let save = move |target: Option<ProjectId>, window: &mut Window, cx: &mut App| {
+                if let Some(id) = edit(cx, |hub| hub.model.save_terminal(target, &name, &command)).flatten() {
+                    super::open_saved(target, id, window, cx);
+                }
+            };
+            let Some(title) = project.and_then(|id| super::hub(cx)?.read(cx).model.project(id).map(|project| project.name.clone())) else { return save(None, window, cx) };
+            let items = [format!("Só em {title}"), "Em todos os projetos".to_owned()].map(|label| Item { label, ..Item::default() });
+            pick("Onde ele aparece?", items.into(), window, cx, move |index, window, cx| save(project.filter(|_| index == 0), window, cx));
+        });
+    });
 }
 
 /// Moves a folder or a project into another folder, picked from a list.

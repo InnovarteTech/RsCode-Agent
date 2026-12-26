@@ -14,10 +14,10 @@ for (const suffix of ['', '-insider']) {
 			const product = { version: `1.151.0${suffix}`, release: 2, quality: suffix ? 'insider' : 'stable', commit: 'abc', date: new Date().toISOString(), updateUrl: 'https://example.org' };
 			const packages = [];
 			const arch = 'x64';
-			await Bun.write(join(root, 'native/target', `Bancada-win32-${arch}/resources/app/product.json`), JSON.stringify(product));
+			await Bun.write(join(root, 'native/target', `RSCode-Agent-win32-${arch}/resources/app/product.json`), JSON.stringify(product));
 			const out = join(root, 'release', arch);
 			for (const user of [false, true]) {
-				const file = user ? `BancadaUserSetup-${arch}-${version}.exe` : `Bancada-${version}-win32-${arch}.zip`;
+				const file = user ? `RSCode-AgentUserSetup-${arch}-${version}.exe` : `RSCode-Agent-${version}-win32-${arch}.zip`;
 				await Bun.write(join(out, file), `signed ${file}`);
 				packages.push({ file, feed: join(out, `win32-${arch}${user ? '-user' : ''}`) });
 			}

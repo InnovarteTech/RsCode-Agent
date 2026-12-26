@@ -1482,6 +1482,33 @@ pub(crate) fn home_dir() -> Option<PathBuf> {
     std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from)
 }
 
+/// Takes the data over from the name the fork had at first. Where both folders exist, the new one stands.
+fn adopt_old_data(old: &Path, new: &Path) {
+    if old.is_dir()
+        && !new.exists()
+        && let Err(error) = std::fs::rename(old, new)
+    {
+        eprintln!("[main] moving {} to {}: {error}", old.display(), new.display());
+    }
+}
+
+#[test]
+fn the_data_of_the_first_name_is_taken_over_once() {
+    let home = std::env::temp_dir().join(format!("rscode-first-name-{}", std::process::id()));
+    let (old, new) = (home.join("old"), home.join("new"));
+    std::fs::create_dir_all(&home).unwrap();
+    adopt_old_data(&old, &new);
+    assert!(!new.exists());
+    std::fs::create_dir(&old).unwrap();
+    std::fs::write(old.join("a"), "1").unwrap();
+    adopt_old_data(&old, &new);
+    assert_eq!(std::fs::read_to_string(new.join("a")).unwrap(), "1");
+    std::fs::create_dir(&old).unwrap();
+    adopt_old_data(&old, &new);
+    assert!(old.exists() && new.join("a").exists());
+    std::fs::remove_dir_all(home).unwrap();
+}
+
 fn prepare_user_data(override_dir: Option<&str>) -> anyhow::Result<PathBuf> {
     let dir = match (override_dir, portable::data()) {
         (Some(dir), _) => PathBuf::from(dir),
@@ -1489,7 +1516,9 @@ fn prepare_user_data(override_dir: Option<&str>) -> anyhow::Result<PathBuf> {
         (None, None) => {
             let home = home_dir().context("HOME or USERPROFILE is not set")?;
             // All user data lives in one folder, product.json `dataFolderName`. An RSCode of the same user keeps its own.
-            home.join(product::data_folder())
+            let dir = home.join(product::data_folder());
+            adopt_old_data(&home.join(".bancada"), &dir);
+            dir
         }
     };
     std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;

@@ -1,12 +1,13 @@
-# Guia rápido da Bancada
+# Guia rápido do RSCode Agent
 
-A Bancada é um fork do [RSCode](https://github.com/rokartur/rscode) (o VS Code 1.151.0 refeito em Rust) que abre numa central de agentes: seus projetos em pastas e subpastas, com Claude Code, Codex e terminais dentro de cada um, e o editor completo a um atalho de distância. O nome é provisório.
+O RSCode Agent é um fork do [RSCode](https://github.com/rokartur/rscode) (o VS Code 1.151.0 refeito em Rust) que abre numa central de agentes: seus projetos em pastas e subpastas, com Claude Code, Codex e terminais dentro de cada um, e o editor completo a um atalho de distância.
 
 ## Usar
 
 - **Abrir pasta…** (embaixo, à esquerda) põe um projeto na barra. O ícone ao lado cria uma pasta. Arraste projetos e pastas para dentro de outras, em quantos níveis quiser: isso só organiza a barra, nada muda no disco.
 - Clicar num projeto abre o agente dele. O botão direito tem **Ao Clicar, Abrir** (Claude Code, Codex, Terminal ou Onde parei), renomear, mover e trocar a cor.
-- Claude Code e Codex precisam estar instalados e com login feito no seu computador. A Bancada roda os programas de verdade, no terminal, com a sua conta.
+- Claude Code e Codex precisam estar instalados e com login feito no seu computador. O RSCode Agent roda os programas de verdade, no terminal, com a sua conta.
+- Um terminal que você abre sempre (o banco, um servidor) pode ficar salvo: **+ → Salvar Terminal…**, com um nome e o comando. Ele aparece no **+** do projeto ou de todos. O comando fica gravado em texto, então não ponha senhas nele. Quando o app reabre, o comando volta digitado e só roda quando você aperta Enter.
 - Você também pode pedir ao Claude: "crie a pasta Clientes/Loja e ponha nela a API e o Front". Ele já vem ligado ao editor. Organizar é direto. Iniciar, ler, escrever ou parar outro agente, abrir terminal e tirar projeto pedem a sua confirmação.
 
 ## Atalhos
@@ -19,6 +20,7 @@ A Bancada é um fork do [RSCode](https://github.com/rokartur/rscode) (o VS Code 
 | Todos os agentes | ⌃⌘B | Ctrl+Alt+B |
 | Terminal avulso | ⌃⌘T | Ctrl+Alt+T |
 | Novo Claude Code, novo Codex | ⌃⌘N, ⌃⌘X | Ctrl+Alt+N, Ctrl+Alt+X |
+| Terminais salvos | ⌃⌘K | Ctrl+Alt+K |
 | Novo terminal do projeto | ⌘T | Ctrl+Shift+T |
 | Chat ou terminal | ⌃⌘J | Ctrl+Alt+J |
 | Dividir | ⌃⌘S | Ctrl+Alt+S |
@@ -34,6 +36,6 @@ No próprio Mac: siga a seção Build do [README.md](README.md) e depois rode `p
 
 ## Trocar o nome
 
-O nome, os identificadores e o endereço de atualização ficam em `port/product.json`, e o ícone em `port/AppIcon.icon`, `port/AppIcon.png` e `port/AppIcon.ico`. Hoje a Bancada não se atualiza sozinha: as versões do RSCode substituiriam a sua.
+O nome, os identificadores e o endereço de atualização ficam em `port/product.json`, e o ícone em `port/AppIcon.icon`, `port/AppIcon.png` e `port/AppIcon.ico`. Hoje o RSCode Agent não se atualiza sozinha: as versões do RSCode substituiriam a sua.
 
 Como funciona por dentro: [docs/agent-hub.md](docs/agent-hub.md).

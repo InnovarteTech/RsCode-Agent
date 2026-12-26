@@ -47,11 +47,11 @@ jobs:
         # Gatekeeper refuses every ad hoc signature, which package-app reports with its exit code after writing the zip.
         run: |
           port/tools/macos/package-app || true
-          codesign --verify --deep --strict native/target/Bancada.app
-          ls native/target/Bancada-*-darwin-*.zip
+          codesign --verify --deep --strict "native/target/RSCode Agent.app"
+          ls native/target/RSCode-Agent-*-darwin-*.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: bancada-macos-${{ inputs.arch }}
-          path: native/target/Bancada-*-darwin-*.zip
+          name: rscode-agent-macos-${{ inputs.arch }}
+          path: native/target/RSCode-Agent-*-darwin-*.zip
           compression-level: 0
           if-no-files-found: error

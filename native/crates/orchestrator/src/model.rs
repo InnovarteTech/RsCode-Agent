@@ -28,6 +28,7 @@ macro_rules! id {
 id!(FolderId);
 id!(ProjectId);
 id!(AgentId);
+id!(SavedId);
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -90,6 +91,17 @@ pub struct Agent {
     /// The command a terminal was opened with, typed into its shell.
     #[serde(default)]
     pub command: Option<String>,
+    /// The command ran once: when the terminal comes back it is typed, and the user presses Enter.
+    #[serde(default)]
+    pub ran: bool,
+}
+
+/// A command the user keeps to open a terminal with, such as the way into a database or a server.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Saved {
+    pub id: SavedId,
+    pub name: String,
+    pub command: String,
 }
 
 impl Agent {
@@ -117,6 +129,8 @@ pub struct Project {
     /// The agent in front, an id of `agents`.
     #[serde(default)]
     pub active: Option<AgentId>,
+    #[serde(default)]
+    pub saved: Vec<Saved>,
 }
 
 impl Project {
@@ -190,6 +204,9 @@ pub struct Hub {
     /// Terminals and agents that belong to no project.
     #[serde(default)]
     pub loose: Vec<Agent>,
+    /// Terminals saved for no project, offered in all of them.
+    #[serde(default)]
+    pub saved: Vec<Saved>,
     #[serde(default)]
     pub active: Option<ProjectId>,
     #[serde(default)]
@@ -278,7 +295,8 @@ fn rows_of<'a>(items: &'a [Item], depth: usize, all: bool, rows: &mut Vec<(usize
 impl Hub {
     fn next_id(&mut self) -> u64 {
         // A file edited by hand can hold ids above the counter.
-        let mut used = self.agents().map(|(_, agent)| agent.id.0).max().unwrap_or(0);
+        let saved = self.saved.iter().chain(self.projects().flat_map(|project| &project.saved)).map(|saved| saved.id.0);
+        let mut used = self.agents().map(|(_, agent)| agent.id.0).chain(saved).max().unwrap_or(0);
         walk(&self.items, &mut |item| {
             used = used.max(match item.id() {
                 ItemId::Folder(id) => id.0,
@@ -430,7 +448,7 @@ impl Hub {
         let name = path.file_name().map_or_else(|| path.to_string_lossy().into_owned(), |name| name.to_string_lossy().into_owned());
         let color = self.next_color % TILE_COLORS;
         self.next_color = (color + 1) % TILE_COLORS;
-        let project = Project { id, name, path: path.to_owned(), color, open_with: OpenWith::default(), mode: Mode::default(), agents: Vec::new(), active: None };
+        let project = Project { id, name, path: path.to_owned(), color, open_with: OpenWith::default(), mode: Mode::default(), agents: Vec::new(), active: None, saved: Vec::new() };
         self.insert(Item::Project(project), Place::Into(folder));
         id
     }
@@ -495,7 +513,7 @@ impl Hub {
     /// Adds an agent to a project, in front, or to the loose ones.
     pub fn add_agent(&mut self, project: Option<ProjectId>, kind: AgentKind) -> Option<AgentId> {
         let id = AgentId(self.next_id());
-        let agent = Agent { id, kind, title: String::new(), renamed: false, session: None, resumable: false, cwd: None, command: None };
+        let agent = Agent { id, kind, title: String::new(), renamed: false, session: None, resumable: false, cwd: None, command: None, ran: false };
         match project {
             Some(project) => {
                 let project = self.project_mut(project)?;
@@ -505,6 +523,48 @@ impl Hub {
             None => self.loose.push(agent),
         }
         Some(id)
+    }
+
+    /// The saved terminals a project offers with the project each runs in: its own, then those of no project.
+    pub fn saved_for(&self, project: Option<ProjectId>) -> Vec<(Option<ProjectId>, &Saved)> {
+        let own = project.and_then(|id| self.project(id)).into_iter().flat_map(|project| project.saved.iter().map(|saved| (Some(project.id), saved)));
+        own.chain(self.saved.iter().map(|saved| (None, saved))).collect()
+    }
+
+    /// Saves a terminal for a project, or for all of them with none. One of the same name there gets the new command.
+    pub fn save_terminal(&mut self, project: Option<ProjectId>, name: &str, command: &str) -> Option<SavedId> {
+        let (name, command) = (clean_name(name), command.lines().map(str::trim).find(|line| !line.is_empty())?.to_owned());
+        if name.is_empty() {
+            return None;
+        }
+        let id = SavedId(self.next_id());
+        let list = match project {
+            Some(project) => &mut self.project_mut(project)?.saved,
+            None => &mut self.saved,
+        };
+        if let Some(saved) = list.iter_mut().find(|saved| saved.name.to_lowercase() == name.to_lowercase()) {
+            saved.command = command;
+            return Some(saved.id);
+        }
+        list.push(Saved { id, name, command });
+        Some(id)
+    }
+
+    pub fn forget_saved(&mut self, id: SavedId) {
+        self.saved.retain(|saved| saved.id != id);
+        for project in self.projects_mut() {
+            project.saved.retain(|saved| saved.id != id);
+        }
+    }
+
+    /// A new terminal that runs a saved one's command, called by its name.
+    pub fn open_saved(&mut self, project: Option<ProjectId>, id: SavedId) -> Option<AgentId> {
+        let (project, saved) = self.saved_for(project).into_iter().find(|(_, saved)| saved.id == id)?;
+        let (name, command) = (saved.name.clone(), saved.command.clone());
+        let agent = self.add_agent(project, AgentKind::Terminal)?;
+        self.rename_agent(agent, &name);
+        self.agent_mut(agent)?.command = Some(command);
+        Some(agent)
     }
 
     /// Removes the agent; its right neighbor, or else its left one, takes the front.
@@ -688,5 +748,27 @@ mod tests {
         assert_eq!(hub.project_containing(Path::new("/code/loja-api/web/a.ts")).unwrap().id, nested);
         assert_eq!(hub.project_containing(Path::new("/code/loja-api/a.ts")).unwrap().id, api);
         assert!(hub.project_containing(Path::new("/code/loja-api-2")).is_none());
+    }
+
+    #[test]
+    fn a_saved_terminal_opens_with_its_name_and_command() {
+        let mut hub = Hub::default();
+        let (api, front) = (hub.add_project(Path::new("/x/api"), None), hub.add_project(Path::new("/x/front"), None));
+        let database = hub.save_terminal(Some(api), " Banco ", "psql loja\n").unwrap();
+        let server = hub.save_terminal(None, "Servidor", "ssh loja").unwrap();
+        assert_eq!(hub.save_terminal(Some(api), "banco", "psql outra"), Some(database), "the same name is the same terminal");
+        assert_eq!((hub.save_terminal(None, "", "ls"), hub.save_terminal(None, "Vazio", " \n")), (None, None));
+        assert_eq!(hub.saved_for(Some(api)).iter().map(|(project, saved)| (*project, saved.id)).collect::<Vec<_>>(), [(Some(api), database), (None, server)]);
+        assert_eq!(hub.open_saved(Some(front), database), None, "a project's own is only its own");
+
+        let agent = hub.open_saved(Some(api), database).unwrap();
+        let (project, agent) = hub.agent(agent).unwrap();
+        assert_eq!((project.map(|project| project.id), agent.display_title(), agent.command.as_deref(), agent.ran), (Some(api), "Banco", Some("psql outra"), false));
+        let loose = hub.open_saved(Some(api), server).unwrap();
+        assert!(hub.agent(loose).unwrap().0.is_none());
+
+        hub.forget_saved(database);
+        hub.forget_saved(server);
+        assert!(hub.saved_for(Some(api)).is_empty());
     }
 }

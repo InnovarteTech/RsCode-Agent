@@ -34,4 +34,4 @@ function realTrue() {
 	return ['/usr/bin/true', '/bin/true'].find(existsSync)!;
 }
 
-export const stable = { version: '1.150.0', release: 1, quality: 'stable', applicationName: 'rscode', nameLong: 'Bancada', nameShort: 'Bancada', linuxDesktopName: 'com.rokartur.rscode', linuxIconName: 'rscode', urlProtocol: 'rscode' };
+export const stable = { version: '1.150.0', release: 1, quality: 'stable', applicationName: 'rscode', nameLong: 'RSCode Agent', nameShort: 'RSCode Agent', linuxDesktopName: 'com.rokartur.rscode', linuxIconName: 'rscode', urlProtocol: 'rscode' };

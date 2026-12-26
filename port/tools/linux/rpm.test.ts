@@ -21,7 +21,7 @@ function build(product: Record<string, unknown> | null = stable, umask?: string)
 	const dir = mkdtempSync(join(tmpdir(), 'rpm-test-'));
 	dirs.push(dir);
 	const src = join(dir, 'vscode');
-	const folder = join(dir, 'Bancada-linux-x64');
+	const folder = join(dir, 'RSCode-Agent-linux-x64');
 	fakeVscodeSrc(src);
 	fakeFolder(folder, product);
 	if (umask) {

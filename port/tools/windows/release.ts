@@ -7,7 +7,7 @@ export async function release(phase: string, root: string, commit: string, ref: 
 	const arch = 'x64';
 	const input = resolve(root, 'inputs', `unsigned-win32-${arch}`);
 	const target = join(root, 'native/target');
-	const folder = join(target, `Bancada-win32-${arch}`);
+	const folder = join(target, `RSCode-Agent-win32-${arch}`);
 	const out = join(root, 'release', arch);
 	if (phase === 'unpack') {
 		const dir = join(input, 'native/target');
@@ -25,7 +25,7 @@ export async function release(phase: string, root: string, commit: string, ref: 
 		|| (ref.startsWith('refs/tags/') && ref !== `refs/tags/v${version}`)) {
 		throw new Error(`Unexpected ${arch} build for ${ref}`);
 	}
-	const archive = join(out, `Bancada-${version}-win32-${arch}.zip`);
+	const archive = join(out, `RSCode-Agent-${version}-win32-${arch}.zip`);
 	if (phase === 'package') {
 		mkdirSync(out, { recursive: true });
 		await Bun.$`7z a -tzip -mx=7 -bso0 ${archive} ${join(folder, '*')}`;
@@ -36,7 +36,7 @@ export async function release(phase: string, root: string, commit: string, ref: 
 		}
 	} else if (phase === 'feeds') {
 		await writeFeedEntries(archive, product, 'win32', arch);
-		await writeFeedEntries(join(out, `BancadaUserSetup-${arch}-${version}.exe`), product, 'win32', `${arch}-user`);
+		await writeFeedEntries(join(out, `RSCode-AgentUserSetup-${arch}-${version}.exe`), product, 'win32', `${arch}-user`);
 	} else if (phase !== 'unpack') {
 		throw new Error('Expected unpack, package or feeds');
 	}

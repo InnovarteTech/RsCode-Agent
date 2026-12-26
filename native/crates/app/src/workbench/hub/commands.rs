@@ -12,6 +12,9 @@ use crate::workbench::Workbench;
 
 type Action = fn(Option<u64>, &mut Window, &mut App);
 
+/// How many saved terminals a menu shows; the list of `hub.savedTerminals` has them all.
+const SAVED_IN_MENU: usize = 9;
+
 const COMMANDS: &[(&str, Action)] = &[
     ("hub.toggleCode", |_, window, cx| super::toggle_mode(window, cx)),
     ("hub.goToProject", |_, window, cx| dialogs::go_to_project(window, cx)),
@@ -35,6 +38,8 @@ const COMMANDS: &[(&str, Action)] = &[
     ("hub.newLooseClaude", |_, window, cx| { super::new_agent(None, AgentKind::Claude, None, window, cx); }),
     ("hub.newLooseCodex", |_, window, cx| { super::new_agent(None, AgentKind::Codex, None, window, cx); }),
     ("hub.newLooseTerminal", |_, window, cx| { super::new_agent(None, AgentKind::Terminal, None, window, cx); }),
+    ("hub.savedTerminals", |project, window, cx| dialogs::saved_terminals(project.map(ProjectId).or_else(|| front(cx)), window, cx)),
+    ("hub.saveTerminal", |project, window, cx| dialogs::save_terminal(project.map(ProjectId).or_else(|| front(cx)), window, cx)),
     ("hub.openCode", |project, window, cx| {
         if let Some(project) = project {
             edit(cx, |hub| hub.screen = super::Screen::Project(ProjectId(project)));
@@ -165,6 +170,19 @@ impl Workbench {
                 Outcome::done()
             });
         }
+        // A menu hands every one of its commands the same argument, the project: the place in the list is in the id.
+        for index in 0..SAVED_IN_MENU {
+            self.commands.register(&format!("hub.openSaved{index}"), move |_, args, window, cx| {
+                let project = args.first().and_then(Value::as_u64).map(ProjectId);
+                run_later(window, cx, move |window, cx| {
+                    let saved = hub(cx).and_then(|hub| hub.read(cx).model.saved_for(project).get(index).map(|(_, saved)| saved.id));
+                    if let Some(saved) = saved {
+                        super::open_saved(project, saved, window, cx);
+                    }
+                });
+                Outcome::done()
+            });
+        }
     }
 
     /// Hands a command the hub's own workbench has no use for to the project's editor. The arguments come back when
@@ -208,10 +226,15 @@ fn show(actions: Vec<MenuAction>, argument: Option<u64>, anchor: Bounds<Pixels>,
 
 /// The `+` of a project's tabs, or of the loose terminals.
 pub fn new_agent_menu(project: Option<ProjectId>, anchor: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
-    let actions = match project {
+    let mut actions = match project {
         Some(_) => vec![item("hub.newClaude", "Claude Code"), item("hub.newCodex", "Codex"), item("hub.newTerminal", "Terminal"), MenuAction::Separator, item("hub.toggleCode", "Código")],
         None => vec![item("hub.newLooseTerminal", "Terminal"), item("hub.newLooseClaude", "Claude Code"), item("hub.newLooseCodex", "Codex")],
     };
+    let saved: Vec<String> = hub(cx).map(|hub| hub.read(cx).model.saved_for(project).into_iter().map(|(_, saved)| saved.name.clone()).collect()).unwrap_or_default();
+    actions.push(MenuAction::Separator);
+    // An ampersand in a menu's title marks the key that picks it.
+    actions.extend(saved.iter().take(SAVED_IN_MENU).enumerate().map(|(index, name)| item(&format!("hub.openSaved{index}"), &name.replace('&', "&&"))));
+    actions.push(if saved.is_empty() { item("hub.saveTerminal", "Salvar Terminal…") } else { item("hub.savedTerminals", "Terminais Salvos…") });
     show(actions, project.map(|project| project.0), anchor, window, cx);
 }
 

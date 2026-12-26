@@ -1820,5 +1820,5 @@ Decision (the fork's owner, 2026-12): the fork opens on a window upstream does n
 - Read before building it: Orca (github.com/stablyai/orca), for its look, its board and how it follows Claude Code through hooks; Maestri, a closed source app, for folders that are the user's own and an MCP the agent arranges them with; Zed (github.com/zed-industries/zed), for terminals as views of GPUI.
 - An agent runs in a real terminal and not behind a chat of the hub: its own interface, keys and updates keep working. The chat view of a Claude Code reads its transcript and types into the same terminal.
 - One window with several workbenches, not one window per project: the terminals live in the home workbench, so opening or closing a project's code never stops an agent.
-- The fork keeps its data in `~/.bancada` and its product file names no update feed: RSCode's releases would replace the fork.
+- The fork keeps its data in `~/.rscode-agent` (`app/src/main.rs::adopt_old_data` takes over `~/.bancada`, its first name) and its product file names no update feed: RSCode's releases would replace the fork.
 - Trap: `cx.windows()` does not reach a workbench out of sight. Losing unsaved files on close and on removing a project were the two places where it mattered most.

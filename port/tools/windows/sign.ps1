@@ -2,8 +2,8 @@ param([Parameter(Mandatory)][ValidateSet('app', 'setup')][string]$Stage)
 $ErrorActionPreference = 'Stop'
 if (!$env:CERTUM_EMAIL -or !$env:CERTUM_OTP) { throw 'Missing Certum environment secrets' }
 
-$patterns = if ($Stage -eq 'app') { 'native/target/Bancada-win32-x64/rscode.exe' }
-            else { 'release/x64/BancadaUserSetup-x64-*.exe', 'release/x64/BancadaSystemSetup-x64-*.exe' }
+$patterns = if ($Stage -eq 'app') { 'native/target/RSCode-Agent-win32-x64/rscode.exe' }
+            else { 'release/x64/RSCode-AgentUserSetup-x64-*.exe', 'release/x64/RSCode-AgentSystemSetup-x64-*.exe' }
 $files = @(foreach ($pattern in $patterns) {
     $match = @(Get-Item $pattern)
     if ($match.Count -ne 1) { throw "Expected one x64 artifact for $pattern" }
@@ -13,7 +13,7 @@ $files = @(foreach ($pattern in $patterns) {
 # Keep the cached signing session local to this step.
 $env:XDG_RUNTIME_DIR = Join-Path $env:RUNNER_TEMP (New-Guid).ToString()
 try {
-    & ./signer/ssign.exe --name Bancada @files
+    & ./signer/ssign.exe --name "RSCode Agent" @files
     if ($LASTEXITCODE -ne 0) { throw "Signing failed for $Stage" }
 } finally {
     if (Test-Path $env:XDG_RUNTIME_DIR) { Remove-Item -Recurse -Force $env:XDG_RUNTIME_DIR }

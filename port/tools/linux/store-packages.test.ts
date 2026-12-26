@@ -19,7 +19,7 @@ for (const insider of [false, true]) {
 			const script = join(import.meta.dir, 'store-packages');
 			await Bun.$`VSCODE_SRC=${dir} ${script} ${folder}`.quiet();
 			const version = displayVersion(product);
-			const base = join(dir, `Bancada-${version}-linux-${process.arch}`);
+			const base = join(dir, `RSCode-Agent-${version}-linux-${process.arch}`);
 			const file = 'resources/app/product.json';
 			expect(JSON.parse(readFileSync(join(folder, file), 'utf8'))).toEqual(product);
 			const snap = await Bun.$`unsquashfs -cat ${base}.snap meta/snap.yaml`.text();

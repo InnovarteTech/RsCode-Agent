@@ -70,6 +70,16 @@
 				"category": "Agentes"
 			},
 			{
+				"command": "hub.savedTerminals",
+				"title": "Terminais Salvos…",
+				"category": "Agentes"
+			},
+			{
+				"command": "hub.saveTerminal",
+				"title": "Salvar Terminal…",
+				"category": "Agentes"
+			},
+			{
 				"command": "hub.split",
 				"title": "Dividir com Outro Agente",
 				"category": "Agentes"
@@ -157,6 +167,11 @@
 				"key": "ctrl+alt+t"
 			},
 			{
+				"command": "hub.savedTerminals",
+				"mac": "ctrl+cmd+k",
+				"key": "ctrl+alt+k"
+			},
+			{
 				"command": "hub.newClaude",
 				"mac": "ctrl+cmd+n",
 				"key": "ctrl+alt+n"
@@ -209,7 +224,7 @@
 		"themes": [
 			{
 				"id": "Agent Hub Dark",
-				"label": "Bancada Escuro",
+				"label": "RSCode Agent Escuro",
 				"uiTheme": "vs-dark",
 				"path": "./themes/dark.json"
 			}

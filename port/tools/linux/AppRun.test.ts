@@ -73,7 +73,7 @@ test.each(['stdout', 'stderr'])('a loader version mismatch on %s explains why th
 	expect(code).toBe(1);
 	expect(stderr).toContain('incompatible library versions');
 	expect(dialog).toContain('GLIBC_2.39');
-	expect(dialog).toContain('a compatible Bancada build');
+	expect(dialog).toContain('a compatible RSCode Agent build');
 	expect(dialog).not.toContain('sudo apt install');
 });
 

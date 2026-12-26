@@ -14,5 +14,5 @@ pub mod server;
 pub mod status;
 pub mod store;
 
-pub use model::{Agent, AgentId, AgentKind, Folder, FolderId, Hub, Item, ItemId, Mode, OpenWith, Place, Project, ProjectId, Row};
+pub use model::{Agent, AgentId, AgentKind, Folder, FolderId, Hub, Item, ItemId, Mode, OpenWith, Place, Project, ProjectId, Row, Saved, SavedId};
 pub use status::{Live, Status};

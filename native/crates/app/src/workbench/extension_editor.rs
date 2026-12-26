@@ -1343,7 +1343,7 @@ mod tests {
         let gallery = GalleryExtension { authors: vec!["Jane Doe <jane@example.com>".into(), "Max".into()], provides: vec!["grammars".into(), "slash-commands".into(), "context-servers".into()], ..GalleryExtension::default() };
         let row = Extension { local: None, gallery: Some(gallery), state: crate::extensions_model::ExtensionState::Uninstalled, enablement: crate::extension_enablement::EnablementState::EnabledGlobally, running: false, restart_required: false };
         assert_eq!(authors(&row).as_deref(), Some("Jane Doe, Max"));
-        assert_eq!(not_available(&row).as_deref(), Some("Not available in Bancada: Context Servers, Slash Commands"));
+        assert_eq!(not_available(&row).as_deref(), Some("Not available in RSCode Agent: Context Servers, Slash Commands"));
         let manifest = json!({ "authors": ["Jane Doe <jane@example.com>"], "grammars": { "toml": {} } });
         let description = json!({ "name": "toml", "publisher": "zed", "version": "1.0.0", "zedManifest": manifest });
         let local = exthost::scan::ScannedExtension { id: "zed.toml".into(), location: PathBuf::new(), description: description.into() };

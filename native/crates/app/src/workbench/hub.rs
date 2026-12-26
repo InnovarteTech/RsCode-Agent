@@ -649,6 +649,14 @@ pub(super) fn new_agent(project: Option<ProjectId>, kind: AgentKind, prompt: Opt
     Some(id)
 }
 
+/// Opens a saved terminal and puts it in front.
+pub(super) fn open_saved(project: Option<ProjectId>, id: orchestrator::SavedId, window: &mut Window, cx: &mut App) {
+    if let Some(agent) = edit(cx, |hub| hub.model.open_saved(project, id)).flatten() {
+        start_agent(agent, None, window, cx);
+        show_agent(agent, window, cx);
+    }
+}
+
 /// Adds an agent and starts it, leaving what is in front.
 pub(super) fn add_agent(project: Option<ProjectId>, kind: AgentKind, prompt: Option<String>, window: &mut Window, cx: &mut App) -> Option<AgentId> {
     let id = edit(cx, |hub| {
@@ -705,14 +713,20 @@ pub(super) fn start_agent(id: AgentId, prompt: Option<String>, window: &mut Wind
         if let (AgentKind::Terminal, Some(command)) = (agent.kind, &agent.command)
             && let Some(instance) = home.terminal_view.instance_mut(terminal)
         {
-            instance.send_text(command, true);
+            // A command that ran before may be one not to repeat, such as a deploy: the user presses Enter.
+            instance.send_text(command, !agent.ran);
         }
         terminal
     });
     if agent.kind == AgentKind::Codex && !agent.resumable {
         find_codex_session(id, cwd, cx);
     }
-    edit(cx, |hub| hub.terminals.insert(id, terminal));
+    edit(cx, |hub| {
+        hub.terminals.insert(id, terminal);
+        if let Some(agent) = hub.model.agent_mut(id).filter(|agent| agent.command.is_some()) {
+            agent.ran = true;
+        }
+    });
 }
 
 /// Codex writes its conversation once the first prompt is sent: the id to resume it by is read from there.
