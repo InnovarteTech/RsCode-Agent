@@ -38,7 +38,7 @@ A saved terminal is a name and a command, kept by a project or by the hub for al
 
 `app/src/workbench/hub/simulator.rs` starts [serve-sim](https://github.com/EvanBacon/serve-sim) with `npx`, at the version `PACKAGE` pins, on a loopback port, and shows its page in a webview (`app/src/webview.rs::Webview::page`). serve-sim boots a simulator when none is on, streams the screen as H.264 and takes the touches through Apple's private frameworks, so an Xcode update can break it until a newer version is pinned. A virtual Mac has no H.264 encoder and gets MJPEG (`virtual_machine`). `macos-simulator.yml` opens the panel of a built app on a real simulator and keeps the screenshots: run it before changing the version.
 
-The panel closing drops `Simulator`, which ends the server's process group and the page; the simulator stays on for the agent. The panel is drawn by the workbench and is not a cached region, because a native view hides in a frame that does not draw it. The MCP tool `open_simulator` opens it and tells the agent the commands that tap, type and take screenshots of the same device.
+The panel closing drops `Simulator`, which ends the server's process group and the page; the simulator stays on for the agent. The page sends every key to the iPhone but Control and Command together, which its `SCRIPT` leaves to the hub's shortcuts. The panel is drawn by the workbench and is not a cached region, because a native view hides in a frame that does not draw it. The MCP tool `open_simulator` opens it and tells the agent the commands that tap, type and take screenshots of the same device.
 
 ## The MCP server
 

@@ -26,8 +26,18 @@ const POLL: Duration = Duration::from_millis(250);
 const WATCH: Duration = Duration::from_secs(2);
 
 pub const WIDTH: f32 = 380.;
-/// The page's name lies over the device's in a panel this narrow, and the panel has its own title.
-const STYLE: &str = "[aria-label='Open devices sidebar'] + * { display: none !important }";
+/// The page sends every key to the iPhone: Control and Command together are the hub's own shortcuts, and go back to the
+/// app when the page leaves them. Its name lies over the device's in a panel this narrow, which has its own title.
+const SCRIPT: &str = r#"
+for (const type of ['keydown', 'keyup']) {
+  addEventListener(type, event => event.ctrlKey && event.metaKey && event.stopImmediatePropagation(), true);
+}
+addEventListener('DOMContentLoaded', () => {
+  const style = document.createElement('style');
+  style.textContent = "[aria-label='Open devices sidebar'] + * { display: none !important }";
+  document.head.append(style);
+});
+"#;
 
 enum State {
     Starting,
@@ -186,7 +196,7 @@ fn restart(window: &mut Window, cx: &mut App) {
             if TcpStream::connect_timeout(&address, POLL).is_ok() {
                 answers = true;
                 let _ = cx.update(|window, cx| {
-                    let page = webview::supported().then(|| Webview::page(window, cx, "hub-simulator", &format!("http://localhost:{port}/"), STYLE));
+                    let page = webview::supported().then(|| Webview::page(window, cx, "hub-simulator", &format!("http://localhost:{port}/"), SCRIPT));
                     let state = page.map_or_else(|| State::Failed("Este sistema não mostra páginas dentro do app.".to_owned()), State::Running);
                     edit(cx, |hub| hub.simulator.as_mut().map(|simulator| simulator.state = state));
                     window.refresh();
