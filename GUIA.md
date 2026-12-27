@@ -5,6 +5,7 @@ O RSCode Agent é um fork do [RSCode](https://github.com/rokartur/rscode) (o VS 
 ## Usar
 
 - **Abrir pasta…** (embaixo, à esquerda) põe um projeto na barra. O ícone ao lado cria uma pasta. Arraste projetos e pastas para dentro de outras, em quantos níveis quiser: isso só organiza a barra, nada muda no disco.
+- **Todos os agentes** é um fluxograma ao vivo: do centro saem os projetos e, de cada um, os agentes com o que fazem agora. Azul trabalha, verde terminou e laranja espera você, com **Permitir** e **Negar** ao lado. Clique em qualquer ponto para abrir. Se preferir sem movimento, ligue **Reduzir movimento** no sistema.
 - Clicar num projeto abre o agente dele. O botão direito tem **Ao Clicar, Abrir** (Claude Code, Codex, Terminal ou Onde parei), renomear, mover e trocar a cor.
 - Claude Code e Codex precisam estar instalados e com login feito no seu computador. O RSCode Agent roda os programas de verdade, no terminal, com a sua conta.
 - Um terminal que você abre sempre (o banco, um servidor) pode ficar salvo: **+ → Salvar Terminal…**, com um nome e o comando. Ele aparece no **+** do projeto ou de todos. O comando fica gravado em texto, então não ponha senhas nele. Quando o app reabre, o comando volta digitado e só roda quando você aperta Enter.

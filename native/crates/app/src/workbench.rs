@@ -813,7 +813,7 @@ impl Render for Workbench {
         // In the agent hub's window its title bar takes the place of the workbench's, and its strip and dock the sides.
         let hub_sides = self.hub_sides(window, cx);
         let title_bar = match hub_sides {
-            Some(_) => Some(div().w_full().h(px(hub::TITLE_HEIGHT)).flex_none().bg(gpui::rgb(0x1f1f1f)).child(hub::region(hub::Kind::TitleBar, cx)).into_any_element()),
+            Some(_) => Some(div().w_full().h(px(hub::TITLE_HEIGHT)).flex_none().bg(gpui::rgb(hub::FRAME)).child(hub::region(hub::Kind::TitleBar, cx)).into_any_element()),
             None => self.shows_custom_title_bar(window).then(|| self.part_view(part_view::CachedPart::TitleBar, cx).into_any_element()),
         };
         let (strip, dock, phone) = hub_sides.unwrap_or_default();

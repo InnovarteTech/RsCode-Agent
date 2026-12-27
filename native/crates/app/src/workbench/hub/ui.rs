@@ -1,28 +1,47 @@
 //! The hub's colors and the small pieces its regions share.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, AnyView, App, Context, Div, FontWeight, Rgba, SharedString, Stateful, Svg, Transformation, Window, div, percentage, px, rgb, rgba, svg};
+use gpui::{AnyElement, AnyView, App, BoxShadow, Context, Div, FontWeight, Rgba, SharedString, Stateful, Svg, Transformation, Window, div, percentage, px, rgb, rgba, svg};
 use orchestrator::{AgentKind, Project, Status};
 
 use crate::AppState;
 
-/// The hub is one dark surface around the editor's own theme, whose terminal background its card takes.
-pub const FRAME: u32 = 0x1f1f1f;
-pub const TEXT: u32 = 0xf0f0f0;
-pub const MUTED: u32 = 0xb0b0b0;
-pub const DIM: u32 = 0x9a9a9a;
-pub const CARD: u32 = 0x141414;
-pub const YELLOW: u32 = 0xeab308;
-pub const ORANGE: u32 = 0xfb923c;
-pub const GREEN: u32 = 0x34d399;
-pub const RED: u32 = 0xf87171;
-pub const BLUE: u32 = 0x6cb0ff;
+/// The hub is one dark surface around the editor's own theme, whose terminal background its card takes. Light is what it
+/// says things with: the accent for what is in front or works, orange for what waits for the user, green for what ended.
+pub const FRAME: u32 = 0x0c0f16;
+pub const TEXT: u32 = 0xecf1fa;
+pub const MUTED: u32 = 0xaab4c6;
+pub const DIM: u32 = 0x8591a8;
+/// The dark of what stands on the main card, of the same under the pointer, and of a well in it.
+pub const CARD: u32 = 0x0e121b;
+pub const RAISED: u32 = 0x161c29;
+pub const WELL: u32 = 0x06080c;
+pub const ACCENT: u32 = 0x5ad7ff;
+/// What is written on the accent.
+pub const ON_ACCENT: u32 = 0x04141c;
+/// The light of lines and quiet marks.
+pub const HAZE: u32 = 0xc4d8ff;
+pub const ORANGE: u32 = 0xff9a4d;
+pub const GREEN: u32 = 0x3ee0a1;
+pub const RED: u32 = 0xff7a85;
+/// What a question of an agent stands on.
+pub const ASKING: u32 = 0x1b130d;
 pub const CLAUDE: u32 = 0xd97757;
 const TILES: [u32; orchestrator::model::TILE_COLORS as usize] = [0x8ec5ff, 0xffb4a2, 0xa7e8bd, 0xd7b8ff, 0xf5d97e, 0xffadd2, 0x9be7e0, 0xc9d1d9];
 
-/// White over what is below, in 256ths.
+/// The haze over what is below, in 256ths.
 pub fn veil(alpha: u32) -> Rgba {
-    rgba(0xffffff00 | alpha)
+    rgba(HAZE << 8 | alpha)
+}
+
+/// `color`, as much of it as `light` says.
+pub fn tint(color: u32, light: f32) -> Rgba {
+    Rgba { a: light, ..rgb(color) }
+}
+
+/// The light `color` throws around what it is on.
+pub fn glow(color: u32, reach: f32, light: f32) -> Vec<BoxShadow> {
+    vec![BoxShadow::new(px(0.), px(0.), tint(color, light).into()).blur_radius(px(reach))]
 }
 
 pub fn line() -> Rgba {
@@ -34,9 +53,13 @@ pub fn glyph(name: &str, size: f32, color: impl Into<gpui::Hsla>, cx: &App) -> S
     svg().external_path(path.to_string_lossy().into_owned()).size(px(size)).flex_none().text_color(color)
 }
 
-/// The square with a project's two letters.
+pub fn tile_color(project: &Project) -> u32 {
+    TILES[usize::from(project.color) % TILES.len()]
+}
+
+/// The square with a project's two letters, lit in the project's color.
 pub fn tile(project: &Project, size: f32) -> Div {
-    let color = TILES[usize::from(project.color) % TILES.len()];
+    let color = tile_color(project);
     div()
         .size(px(size))
         .flex_none()
@@ -44,9 +67,11 @@ pub fn tile(project: &Project, size: f32) -> Div {
         .items_center()
         .justify_center()
         .rounded(px((size * 0.25).round()))
-        .bg(rgb(color))
-        .text_color(rgb(0x111111))
-        .text_size(px((size * 0.42).round()))
+        .bg(tint(color, 0.13))
+        .border_1()
+        .border_color(tint(color, 0.45))
+        .text_color(rgb(color))
+        .text_size(px((size * 0.4).round()))
         .font_weight(FontWeight::BOLD)
         .child(project.initials())
 }
@@ -55,7 +80,7 @@ pub fn tile(project: &Project, size: f32) -> Div {
 pub fn state_mark(status: Status, spin: u8, cx: &App) -> AnyElement {
     let ring = |color: Rgba| div().size(px(11.)).flex_none().rounded_full().border(px(1.5)).border_color(color);
     let mark = match status {
-        Status::Working => glyph("loading", 14., rgb(YELLOW), cx).with_transformation(Transformation::rotate(percentage(f32::from(spin % 8) / 8.))).into_any_element(),
+        Status::Working => glyph("loading", 14., rgb(ACCENT), cx).with_transformation(Transformation::rotate(percentage(f32::from(spin % 8) / 8.))).into_any_element(),
         Status::NeedsYou => div()
             .size(px(13.))
             .flex_none()
@@ -108,7 +133,7 @@ struct Tip(SharedString);
 
 impl Render for Tip {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div().px(px(8.)).py(px(4.)).rounded(px(6.)).bg(rgb(0x2a2a2a)).border_1().border_color(line()).text_size(px(12.)).text_color(rgb(TEXT)).child(self.0.clone())
+        div().px(px(8.)).py(px(4.)).rounded(px(6.)).bg(rgb(RAISED)).border_1().border_color(line()).text_size(px(12.)).text_color(rgb(TEXT)).child(self.0.clone())
     }
 }
 
@@ -137,11 +162,11 @@ pub fn icon_button(id: impl Into<gpui::ElementId>, icon: &str, action: impl Fn(&
         })
 }
 
-/// A button with a label; the main one is white.
+/// A button with a label; the main one is lit.
 pub fn button(id: impl Into<gpui::ElementId>, label: impl Into<SharedString>, main: bool, action: impl Fn(&mut Window, &mut App) + 'static) -> Stateful<Div> {
     let button = div().id(id).flex_none().h(px(28.)).px(px(12.)).flex().items_center().gap(px(6.)).rounded(px(7.)).text_size(px(13.)).font_weight(FontWeight::MEDIUM);
     let button = match main {
-        true => button.bg(rgb(0xededed)).text_color(rgb(0x111111)).hover(|button| button.bg(rgb(0xffffff))),
+        true => button.bg(rgb(ACCENT)).text_color(rgb(ON_ACCENT)).shadow(glow(ACCENT, 18., 0.28)).hover(|button| button.bg(rgb(0x8ee5ff))),
         false => button.bg(veil(0x16)).text_color(rgb(TEXT)).hover(|button| button.bg(veil(0x24))),
     };
     button.child(label.into()).on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation()).on_click(move |_, window, cx| {

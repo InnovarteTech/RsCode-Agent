@@ -13,7 +13,7 @@ pub const STRIP_WIDTH: f32 = 56.;
 pub const DOCK_WIDTH: f32 = 440.;
 const PANEL_WIDTH: f32 = 280.;
 pub const TITLE_HEIGHT: f32 = 35.;
-const BOTTOM_HEIGHT: f32 = 26.;
+pub const BOTTOM_HEIGHT: f32 = 26.;
 /// Under this width the right panel gives its room to the agent.
 const PANEL_FROM: f32 = 1080.;
 
@@ -77,9 +77,16 @@ pub fn region(kind: Kind, cx: &mut App) -> AnyElement {
     AnyView::from(view).cached(StyleRefinement::default().size_full()).into_any_element()
 }
 
-/// The regions that show a turning mark.
+/// The board, whose flow moves more finely than the marks turn.
+pub fn move_board(hub: &Entity<super::Hub>, cx: &mut App) {
+    if let Some(view) = hub.read(cx).regions.get(&Kind::Board).map(Entity::entity_id) {
+        App::notify(cx, view);
+    }
+}
+
+/// The regions beside the board that show a turning mark.
 pub fn spin(hub: &Entity<super::Hub>, cx: &mut App) {
-    let views: Vec<_> = [Kind::Sidebar, Kind::Strip, Kind::Tabs, Kind::Board].into_iter().filter_map(|kind| hub.read(cx).regions.get(&kind).map(Entity::entity_id)).collect();
+    let views: Vec<_> = [Kind::Sidebar, Kind::Strip, Kind::Tabs].into_iter().filter_map(|kind| hub.read(cx).regions.get(&kind).map(Entity::entity_id)).collect();
     for view in views {
         App::notify(cx, view);
     }
@@ -92,7 +99,7 @@ pub(super) fn card(content: AnyElement, background: gpui::Rgba) -> gpui::Div {
 impl Workbench {
     /// The window with the agents or the board in front.
     fn hub_agents(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let background = self.theme.on_workbench("terminal.background").or(self.theme.on_workbench("editor.background")).unwrap_or(rgb(0x0a0a0a));
+        let background = self.theme.on_workbench("terminal.background").or(self.theme.on_workbench("editor.background")).unwrap_or(rgb(ui::WELL));
         let Some(hub) = hub(cx) else { return div().size_full().bg(rgb(ui::FRAME)).into_any_element() };
         let (screen, hidden, floating, asks) = hub.read_with(cx, |hub, _| (hub.screen, hub.model.sidebar_hidden, hub.floating.is_some(), !hub.approvals.is_empty()));
         let width = f32::from(window.viewport_size().width);
@@ -201,7 +208,7 @@ impl Workbench {
     }
 
     pub(in crate::workbench) fn hub_dock(&self, width: f32, cx: &mut Context<Self>) -> AnyElement {
-        let background = self.theme.on_workbench("terminal.background").or(self.theme.on_workbench("editor.background")).unwrap_or(rgb(0x0a0a0a));
+        let background = self.theme.on_workbench("terminal.background").or(self.theme.on_workbench("editor.background")).unwrap_or(rgb(ui::WELL));
         let content = div()
             .size_full()
             .flex()

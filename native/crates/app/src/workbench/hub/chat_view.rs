@@ -154,9 +154,9 @@ pub fn chat(agent: AgentId, _: &mut Window, cx: &mut Context<Region>) -> AnyElem
                             .items_center()
                             .justify_center()
                             .rounded(px(8.))
-                            .bg(rgb(0xededed))
+                            .bg(rgb(ui::ACCENT))
                             .cursor_pointer()
-                            .child(ui::glyph("arrow-up", 16., rgb(0x111111), cx))
+                            .child(ui::glyph("arrow-up", 16., rgb(ui::ON_ACCENT), cx))
                             .on_click(move |_, _, cx| send.update(cx, |composer, cx| composer.send(cx))),
                     ),
             ),
@@ -454,7 +454,7 @@ impl Render for Composer {
         };
         let mut marks = Vec::new();
         if !self.selected.is_empty() {
-            marks.push((self.selected.clone(), HighlightStyle { background_color: Some(gpui::rgba(0x6cb0ff50).into()), ..Default::default() }));
+            marks.push((self.selected.clone(), HighlightStyle { background_color: Some(ui::tint(ui::ACCENT, 0.3).into()), ..Default::default() }));
         } else if let Some(marked) = &self.marked {
             marks.push((marked.clone(), HighlightStyle { underline: Some(gpui::UnderlineStyle { thickness: px(1.), ..Default::default() }), ..Default::default() }));
         }

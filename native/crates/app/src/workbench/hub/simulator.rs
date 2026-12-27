@@ -241,7 +241,7 @@ impl Workbench {
         let entity = hub(cx)?;
         let hub = entity.read(cx);
         let simulator = hub.simulator.as_ref()?;
-        let background = rgb(0x0a0a0a);
+        let background = rgb(ui::WELL);
         let center = || div().size_full().flex().flex_col().items_center().justify_center().gap(px(14.));
         let body = match &simulator.state {
             State::Starting => center().child(ui::glyph("device-mobile", 30., rgb(ui::DIM), cx)).child(message("Abrindo o simulador…")).child(message("Na primeira vez pode levar alguns minutos.").text_size(px(12.))),

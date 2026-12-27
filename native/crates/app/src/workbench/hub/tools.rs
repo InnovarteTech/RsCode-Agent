@@ -217,10 +217,10 @@ pub fn ask_card(entity: &Entity<Hub>, agent: AgentId, framed: bool, cx: &mut Con
             true => div().flex().items_center().gap(px(8.)).child(ui::state_mark(orchestrator::Status::NeedsYou, 0, cx)).child(div().flex_1().min_w_0().font_weight(FontWeight::SEMIBOLD).child(ask.text.clone())),
             false => div().text_color(rgb(ui::ORANGE)).child(ask.text.clone()),
         })
-        .when(!ask.diff.is_empty(), |card| card.child(div().p(px(9.)).rounded(px(7.)).bg(rgb(0x0a0a0a)).child(ui::diff(&ask.diff))))
+        .when(!ask.diff.is_empty(), |card| card.child(div().p(px(9.)).rounded(px(7.)).bg(rgb(ui::WELL)).child(ui::diff(&ask.diff))))
         .children(buttons);
     Some(match framed {
-        true => content.p(px(12.)).rounded(px(11.)).bg(rgb(0x1c1510)).border_1().border_color(gpui::rgba(0xfb923c80)).text_size(px(13.)).into_any_element(),
+        true => content.p(px(12.)).rounded(px(11.)).bg(rgb(ui::ASKING)).border_1().border_color(ui::tint(ui::ORANGE, 0.5)).text_size(px(13.)).into_any_element(),
         false => content.into_any_element(),
     })
 }

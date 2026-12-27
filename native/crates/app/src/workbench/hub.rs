@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::mpsc::Sender;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use gpui::{AnyView, AnyWindowHandle, App, AppContext, Context, Entity, EntityId, Global, Task, Window};
 use orchestrator::files::Entry;
@@ -33,6 +33,7 @@ mod board;
 mod chat_view;
 pub(super) mod commands;
 mod dialogs;
+mod flow;
 mod main_card;
 mod panel;
 mod region;
@@ -42,10 +43,13 @@ mod tools;
 mod ui;
 
 pub(super) use region::{Kind, TITLE_HEIGHT, region};
+pub(super) use ui::FRAME;
 
 /// The storage and backup folder of the hub's own workbench, by which a saved window is known to be the hub's.
 pub(crate) const WINDOW_ID: &str = "agent-hub";
 const SPIN_STEP: Duration = Duration::from_millis(125);
+/// The step of the board's flow, which moves only while it is in front.
+const FLOW_STEP: Duration = Duration::from_millis(33);
 const SAVE_DELAY: Duration = Duration::from_millis(400);
 /// How often the project in front is compared with git while its window is active, at least.
 const REFRESH_INTERVAL: Duration = Duration::from_secs(5);
@@ -102,6 +106,10 @@ pub(super) struct Hub {
     pub chats: HashMap<AgentId, chat_view::Reading>,
     /// The step of the marks of the agents that work (`animate`).
     pub spin: u8,
+    /// How long the board's flow has moved.
+    pub moved: Duration,
+    /// When the board came in front, once it was drawn.
+    board_since: Option<Instant>,
     animating: bool,
     pub home: Entity<Workbench>,
     pub mounted: HashMap<ProjectId, Entity<Workbench>>,
@@ -188,6 +196,16 @@ impl Hub {
         agent.display_title().to_owned()
     }
 
+    /// Whether the board's flow is in front and may move.
+    fn flows(&self, cx: &App) -> bool {
+        self.screen == Screen::Board && !self.home.read(cx).is_motion_reduced()
+    }
+
+    /// Whether anything in the window moves by itself.
+    fn moves(&self, cx: &App) -> bool {
+        self.count(Status::Working) > 0 || self.flows(cx)
+    }
+
     pub fn count(&self, status: Status) -> usize {
         self.model.agents().filter(|(_, agent)| self.status(agent.id) == status).count()
     }
@@ -250,26 +268,42 @@ fn announce(hub: &Entity<Hub>, cx: &mut App) {
 }
 
 /// Turns the marks of the agents that work, a step at a time and only while there are some and the window is in use: a
-/// display-rate animation would draw the sidebar at every frame for as long as an agent works.
+/// display-rate animation would draw the sidebar at every frame for as long as an agent works. The board's flow
+/// takes finer steps, for as long as it is in front.
 fn animate(hub: &Entity<Hub>, cx: &mut App) {
-    if hub.read(cx).animating || hub.read(cx).count(Status::Working) == 0 {
+    if hub.read(cx).animating || !hub.read(cx).moves(cx) {
         return;
     }
     hub.update(cx, |hub, _| hub.animating = true);
     let hub = hub.downgrade();
     cx.spawn(async move |cx| {
+        let mut before = Instant::now();
         loop {
-            cx.background_executor().timer(SPIN_STEP).await;
+            let step = cx.update(|cx| match hub.upgrade() {
+                Some(hub) if cx.active_window() == Some(hub.read(cx).window) && hub.read(cx).flows(cx) => FLOW_STEP,
+                _ => SPIN_STEP,
+            });
+            cx.background_executor().timer(step).await;
             let goes_on = cx.update(|cx| {
                 let Some(hub) = hub.upgrade() else { return false };
                 let handle = hub.read(cx).window;
-                if hub.read(cx).count(Status::Working) == 0 {
+                let passed = std::mem::replace(&mut before, Instant::now()).elapsed().min(SPIN_STEP);
+                if !hub.read(cx).moves(cx) {
                     hub.update(cx, |hub, _| hub.animating = false);
                     return false;
                 }
                 if cx.active_window() == Some(handle) {
-                    hub.update(cx, |hub, _| hub.spin = hub.spin.wrapping_add(1));
-                    region::spin(&hub, cx);
+                    let turned = hub.update(cx, |hub, _| {
+                        hub.moved += passed;
+                        let spin = (hub.moved.as_millis() / SPIN_STEP.as_millis()) as u8;
+                        std::mem::replace(&mut hub.spin, spin) != spin
+                    });
+                    if turned {
+                        region::spin(&hub, cx);
+                    }
+                    if hub.read(cx).flows(cx) || turned && hub.read(cx).screen == Screen::Board {
+                        region::move_board(&hub, cx);
+                    }
                 }
                 true
             });
@@ -369,6 +403,8 @@ fn start(home: Entity<Workbench>, window: &mut Window, cx: &mut App) {
             expanded: HashSet::new(),
             chats: HashMap::new(),
             spin: 0,
+            moved: Duration::ZERO,
+            board_since: None,
             animating: false,
             home,
             mounted: HashMap::new(),
@@ -624,7 +660,12 @@ pub(super) fn ensure_running(id: AgentId, window: &mut Window, cx: &mut App) {
 }
 
 pub(super) fn show_board(window: &mut Window, cx: &mut App) {
-    edit(cx, |hub| hub.screen = Screen::Board);
+    edit(cx, |hub| {
+        if hub.screen != Screen::Board {
+            hub.board_since = None;
+        }
+        hub.screen = Screen::Board;
+    });
     show(window, cx);
 }
 

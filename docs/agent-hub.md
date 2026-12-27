@@ -22,6 +22,10 @@ A folder is a name in the sidebar and nothing else: it nests to any depth and sa
 
 Each part of the hub is a cached view of its own (`app/src/workbench/hub/region.rs`), so an agent's output draws its terminal and not the sidebar. `app/src/workbench/hub.rs::edit` is the one way to change the hub: it notifies the views and saves. Git and directory lists are read on a background thread, for the project in front only, and only while the window is active.
 
+The board's flow (`app/src/workbench/hub/flow.rs`) is one canvas for the wires and the light on them, with the projects and the agents as elements over it. It moves 30 times a second and draws the board's region alone, only while the board is in front and the window is active (`app/src/workbench/hub.rs`, `animate`), and it stands still when the system or `workbench.reduceMotion` asks for less motion. What does not fit gives way by what it does least (`fit`); a window too small for it shows the list of agents.
+
+Colors are in `app/src/workbench/hub/ui.rs` and, for the editor, in the theme of `extensions/builtin/agent-hub`: the two share their backgrounds and the accent, so change both.
+
 ## How the state of an agent is known
 
 - Claude Code: HTTP hooks, given on the command line with `--settings`. The user's own settings files are never written. A `PermissionRequest` hook stays open until the user answers in the hub or in the terminal, whichever comes first.
@@ -50,4 +54,5 @@ The server listens on 127.0.0.1 only. Each agent has a token of its own, passed 
 
 - A hub key has to pass the terminal: a command that starts with `hub.` skips the shell (`app/src/workbench/terminal_view.rs`, `skips_shell`).
 - An action that swaps the window's root cannot run inside an update of the workbench it replaces: use `app/src/workbench/hub.rs::run_later`.
+- macOS hands typed letters over through the input method and not as keys (`app/src/workbench/terminal_view/ime.rs`, `focused`), so typing can break there while paste, delete and every Linux test work. `macos-typing.yml` types into a built app: run it after a change to focus or to where a terminal shows.
 - Text of the hub is in Portuguese in the source. It has no language pack entries.

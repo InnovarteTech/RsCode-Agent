@@ -19,7 +19,7 @@ struct DraggedRow {
 
 impl Render for DraggedRow {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div().px(px(10.)).py(px(5.)).rounded(px(7.)).bg(rgb(0x343434)).border_1().border_color(ui::line()).text_size(px(13.)).text_color(rgb(ui::TEXT)).child(self.name.clone())
+        div().px(px(10.)).py(px(5.)).rounded(px(7.)).bg(rgb(ui::RAISED)).border_1().border_color(ui::line()).text_size(px(13.)).text_color(rgb(ui::TEXT)).child(self.name.clone())
     }
 }
 
@@ -27,10 +27,10 @@ impl Render for DraggedRow {
 fn drop_zone(name: &'static str, index: usize, place: Place, line_on_top: bool) -> Stateful<Div> {
     let zone = div().id((name, index)).absolute().left_0().right_0();
     let zone = match place {
-        Place::Into(_) => zone.drag_over::<DraggedRow>(|zone, _, _, _| zone.bg(gpui::rgba(0x6cb0ff30)).rounded(px(8.))),
+        Place::Into(_) => zone.drag_over::<DraggedRow>(|zone, _, _, _| zone.bg(ui::tint(ui::ACCENT, 0.2)).rounded(px(8.))),
         _ => zone.drag_over::<DraggedRow>(move |zone, _, _, _| match line_on_top {
-            true => zone.border_t_2().border_color(rgb(ui::BLUE)),
-            false => zone.border_b_2().border_color(rgb(ui::BLUE)),
+            true => zone.border_t_2().border_color(rgb(ui::ACCENT)),
+            false => zone.border_b_2().border_color(rgb(ui::ACCENT)),
         }),
     };
     zone.on_drop(move |row: &DraggedRow, _, cx| {
@@ -52,7 +52,9 @@ fn row(id: impl Into<gpui::ElementId>, depth: usize, selected: bool) -> Stateful
         .items_center()
         .gap(px(9.))
         .rounded(px(8.))
-        .when(selected, |row| row.bg(ui::veil(0x1e)))
+        .when(selected, |row| {
+            row.bg(ui::tint(ui::ACCENT, 0.12)).child(div().absolute().left_0().top(px(8.)).bottom(px(8.)).w(px(3.)).rounded_full().bg(rgb(ui::ACCENT)).shadow(ui::glow(ui::ACCENT, 10., 0.7)))
+        })
         .when(!selected, |row| row.hover(|row| row.bg(ui::veil(0x0d))))
 }
 
@@ -160,7 +162,7 @@ fn agent_row(hub: &Hub, agent: &Agent, depth: usize, spin: u8, cx: &App) -> AnyE
             div()
                 .flex_1()
                 .min_w_0()
-                .child(div().truncate().line_height(px(18.)).text_color(rgb(if front { ui::TEXT } else { 0xdcdcdc })).when(front, |title| title.font_weight(FontWeight::MEDIUM)).child(hub.title(agent)))
+                .child(div().truncate().line_height(px(18.)).text_color(rgb(if front { ui::TEXT } else { 0xd3dbe9 })).when(front, |title| title.font_weight(FontWeight::MEDIUM)).child(hub.title(agent)))
                 .when(!detail.is_empty(), |text| text.child(div().truncate().text_size(px(12.)).line_height(px(17.)).text_color(rgb(if status == Status::NeedsYou { ui::ORANGE } else { ui::DIM })).child(detail))),
         )
         .child(div().h(px(18.)).flex().items_center().child(ui::logo(agent.kind, 14., cx)))
@@ -228,7 +230,7 @@ pub fn sidebar(window: &mut Window, cx: &mut Context<Region>) -> AnyElement {
         .child(ui::glyph("layout", 16., rgb(ui::TEXT), cx))
         .child(div().flex_1().min_w_0().truncate().child("Todos os agentes"))
         .when(waiting > 0, |row| {
-            row.child(div().flex_none().px(px(7.)).h(px(20.)).flex().items_center().rounded(px(6.)).bg(gpui::rgba(0xfb923c2e)).text_color(rgb(ui::ORANGE)).text_size(px(11.)).font_weight(FontWeight::SEMIBOLD).child(waiting.to_string()))
+            row.child(div().flex_none().px(px(7.)).h(px(20.)).flex().items_center().rounded(px(6.)).bg(ui::tint(ui::ORANGE, 0.18)).text_color(rgb(ui::ORANGE)).text_size(px(11.)).font_weight(FontWeight::SEMIBOLD).child(waiting.to_string()))
         })
         .on_click(|_, window, cx| super::show_board(window, cx));
     let loose = div()
@@ -332,7 +334,7 @@ pub fn strip(_: &mut Window, cx: &mut Context<Region>) -> AnyElement {
             .p(px(3.))
             .rounded(px(11.))
             .border_2()
-            .border_color(if front == Some(id) { rgb(0xffffff) } else { gpui::rgba(0) })
+            .border_color(if front == Some(id) { rgb(ui::ACCENT) } else { gpui::rgba(0) })
             .child(ui::tile(project, 32.))
             .tooltip(ui::tip(tip))
             .children(badge.map(|status| div().absolute().top(px(-5.)).right(px(-5.)).rounded_full().bg(rgb(ui::FRAME)).child(ui::state_mark(status, hub.spin, cx))))

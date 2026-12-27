@@ -33,8 +33,8 @@ fn files(hub: &Hub, folder: &Path, depth: usize, rows: &mut Vec<AnyElement>, cx:
         let environment = entry.name == ".env" || entry.name.starts_with(".env.");
         let color = match () {
             _ if environment => 0xf5d97e,
-            _ if entry.ignored => 0x777777,
-            _ => 0xd8d8d8,
+            _ if entry.ignored => 0x6d788e,
+            _ => 0xd3dbe9,
         };
         let icon = match (entry.directory, open) {
             (true, true) => "chevron-down",

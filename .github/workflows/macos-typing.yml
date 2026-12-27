@@ -56,6 +56,8 @@ jobs:
           events 'keystroke "b" using {control down, command down}'
           sleep 4
           shot 5-board
+          top -l 3 -s 3 -pid "$app" -stats pid,cpu,mem | tail -1 > shots/cpu.txt || true
+          shot 6-board-later
           cp project/* shots/
       - name: Check
         run: |
