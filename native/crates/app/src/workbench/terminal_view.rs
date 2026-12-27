@@ -758,9 +758,9 @@ impl Workbench {
         self.register_terminal_find_actions();
     }
 
-    /// `isViewVisible(TERMINAL_VIEW_ID)`: the panel shows the Terminal view.
+    /// `isViewVisible(TERMINAL_VIEW_ID)`: the panel shows the Terminal view. The hub's own window shows its terminals without one.
     pub(crate) fn terminal_view_visible(&self) -> bool {
-        self.panel_view_visible(TERMINAL_VIEW_ID)
+        self.hub_role == super::hub::Role::Home || self.panel_view_visible(TERMINAL_VIEW_ID)
     }
 
     /// A new left press ends the old gesture even if its release never reached a terminal pane.

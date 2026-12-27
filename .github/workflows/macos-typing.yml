@@ -1,0 +1,69 @@
+name: macOS Typing
+
+# Types with real key events into an app `macos-app.yml` built: an agent's terminal, the same beside the code, and the
+# editor. macOS hands typed letters over through the input method, a path no Linux test takes.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Run id of the macOS App workflow whose app to open
+        type: string
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  typing:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - name: Get the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: |
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name rscode-agent-macos-arm64 --dir app
+          ditto -xk app/*.zip app
+      - name: Type
+        run: |
+          mkdir -p shots project "$HOME/.rscode-agent/User/agent-hub"
+          echo '# Test' > project/README.md
+          jq -n --arg path "$PWD/project" '{items: [{project: {id: 1, name: "app", path: $path, color: 0, open_with: "terminal", mode: "agent", active: null, agents: [], saved: []}}], loose: [], saved: [], active: 1, sidebar_hidden: false, next_id: 2, next_color: 1}' > "$HOME/.rscode-agent/User/agent-hub/hub.json"
+          shot() { screencapture -x "shots/$1.png" || true; }
+          events() { osascript -e "tell application \"System Events\" to $1"; sleep 2; }
+          "app/RSCode Agent.app/Contents/MacOS/rscode" --skip-welcome --disable-workspace-trust > shots/app.log 2>&1 &
+          app=$!
+          sleep 15
+          events "set frontmost of (first process whose unix id is $app) to true" || true
+          events 'keystroke "echo typed > terminal.txt"'
+          shot 1-terminal
+          events 'key code 36'
+          events 'keystroke "e" using {control down, command down}'
+          sleep 8
+          events 'keystroke "echo typed > beside.txt"'
+          shot 2-beside
+          events 'key code 36'
+          events 'keystroke "p" using {command down}'
+          events 'keystroke "README"'
+          shot 3-quick-open
+          events 'key code 36'
+          sleep 3
+          events 'keystroke "typed "'
+          shot 4-editor
+          events 'keystroke "s" using {command down}'
+          events 'keystroke "b" using {control down, command down}'
+          sleep 4
+          shot 5-board
+          cp project/* shots/
+      - name: Check
+        run: |
+          grep -q typed shots/terminal.txt
+          grep -q typed shots/beside.txt
+          grep -q typed shots/README.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: typing
+          path: shots

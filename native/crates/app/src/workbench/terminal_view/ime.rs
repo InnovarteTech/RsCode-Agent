@@ -354,6 +354,32 @@ mod tests {
         });
     }
 
+    /// The hub shows its terminals without the panel, which stays closed.
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[gpui::test]
+    fn an_agent_of_the_hub_takes_typed_text(cx: &mut gpui::TestAppContext) {
+        let app_root = Path::new(env!("VSCODE_SRC")).to_path_buf();
+        let themes = exthost::scan::scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap();
+        let theme = crate::theme::load_theme(&[themes], "Dark Modern").unwrap();
+        let (workbench, cx) = cx.add_window_view(|_, cx| Workbench::new(theme, app_root, None, crate::languages::Languages::new(&[]), crate::default_settings(), crate::host_sync::HostSync::new(std::sync::mpsc::channel().0), cx));
+        cx.update(|window, _| window.activate_window());
+        let received = Rc::new(RefCell::new(Vec::new()));
+        let sink = received.clone();
+        let mut ime = workbench.update_in(cx, |workbench, window, cx| {
+            workbench.hub_role = crate::workbench::hub::Role::Home;
+            let launch = ShellLaunchConfig { extension_pty: true, cwd: std::env::temp_dir(), ..Default::default() };
+            let id = workbench.add_terminal(launch, None, window, cx);
+            workbench.close_terminal_view(cx);
+            window.focus(&workbench.terminal_view.focus, cx);
+            let instance = workbench.terminal_view.instance_mut(id).unwrap();
+            instance.process_input = Some(Box::new(move |text| sink.borrow_mut().push(text.to_owned())));
+            TerminalIme::new(cx.weak_entity(), instance, Bounds::default())
+        });
+        cx.run_until_parked();
+        cx.update(|window, cx| ime.replace_text_in_range(None, "ção", window, cx));
+        assert_eq!(*received.borrow(), ["ção"]);
+    }
+
     /// A focused terminal whose input goes to the returned sink, and its input handler.
     #[cfg(target_os = "macos")]
     fn macos_terminal(cx: &mut gpui::TestAppContext) -> (gpui::Entity<Workbench>, &mut gpui::VisualTestContext, TerminalIme, Rc<RefCell<Vec<String>>>) {
