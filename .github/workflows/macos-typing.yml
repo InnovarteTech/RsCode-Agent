@@ -26,6 +26,7 @@ jobs:
         run: |
           gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name rscode-agent-macos-arm64 --dir app
           ditto -xk app/*.zip app
+      - run: brew install cliclick
       - name: Type
         run: |
           mkdir -p shots project "$HOME/.rscode-agent/User/agent-hub"
@@ -42,6 +43,9 @@ jobs:
           events 'key code 36'
           events 'keystroke "e" using {control down, command down}'
           sleep 8
+          # The code takes the focus: the terminal beside it, where a 1024x768 screen shows it.
+          cliclick c:850,450
+          sleep 2
           events 'keystroke "echo typed > beside.txt"'
           shot 2-beside
           events 'key code 36'

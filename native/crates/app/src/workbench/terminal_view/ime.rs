@@ -90,7 +90,8 @@ impl TerminalIme {
         window.is_window_active()
             && view.focus.is_focused(window)
             && view.active_instance_id() == Some(self.id)
-            && (if view.active_editor.is_some() { workbench.active_terminal_editor() == Some(self.id) } else { workbench.terminal_view_visible() })
+            // The hub's own terminals are in no editor and no panel: the focused one takes the text.
+            && (view.hub || if view.active_editor.is_some() { workbench.active_terminal_editor() == Some(self.id) } else { workbench.terminal_view_visible() })
             && workbench.dialogs.is_empty()
             && workbench.context_menu.is_none()
             && workbench.menubar_focus.state < MenubarState::Focused
@@ -354,7 +355,7 @@ mod tests {
         });
     }
 
-    /// The hub shows its terminals without the panel, which stays closed.
+    /// The hub shows its terminals in no panel and no editor.
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     #[gpui::test]
     fn an_agent_of_the_hub_takes_typed_text(cx: &mut gpui::TestAppContext) {
@@ -366,10 +367,12 @@ mod tests {
         let received = Rc::new(RefCell::new(Vec::new()));
         let sink = received.clone();
         let mut ime = workbench.update_in(cx, |workbench, window, cx| {
-            workbench.hub_role = crate::workbench::hub::Role::Home;
+            workbench.terminal_view.hub = true;
             let launch = ShellLaunchConfig { extension_pty: true, cwd: std::env::temp_dir(), ..Default::default() };
             let id = workbench.add_terminal(launch, None, window, cx);
             workbench.close_terminal_view(cx);
+            workbench.terminal_view.set_active(id);
+            assert_eq!(workbench.terminal_view.active_editor, Some(id));
             window.focus(&workbench.terminal_view.focus, cx);
             let instance = workbench.terminal_view.instance_mut(id).unwrap();
             instance.process_input = Some(Box::new(move |text| sink.borrow_mut().push(text.to_owned())));
